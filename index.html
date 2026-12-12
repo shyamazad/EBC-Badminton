@@ -1,52 +1,1169 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EBC Tournament Engine Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    #app-container { display: none; }
+    #loading-screen {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main, #F8FAFC);
+    }
+
+    :root {
+      --primary: #38BDF8;
+      --primary-hover: #0EA5E9;
+      --brand-indigo: #6366F1;
+      --brand-indigo-hover: #4338CA;
+      --accent: #10B981;
+      --bg: #0F172A;
+      --surface: #1E293B;
+      --surface-subtle: #334155;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border: #334155;
+      --border-focus: #475569;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+      --col-bg: #182232;
+      --card-completed-bg: #151D2A;
+
+      --grp-a: #3B82F6;
+      --grp-b: #8B5CF6;
+      --grp-c: #EC4899;
+      --grp-d: #F59E0B;
+      --grp-ko: #10B981;
+    }
+
+    body.light-mode {
+      --primary: #1E293B;
+      --primary-hover: #334155;
+      --brand-indigo: #4F46E5;
+      --brand-indigo-hover: #4338CA;
+      --accent: #059669;
+      --bg: #F5F5F0;
+      --surface: #FFFFFF;
+      --surface-subtle: #EFEFE9;
+      --text-main: #1F2421;
+      --text-muted: #656E68;
+      --border: #E2E2D9;
+      --border-focus: #B8B8AD;
+      --shadow-sm: 0 1px 2px 0 rgba(31, 36, 33, 0.04);
+      --shadow-md: 0 4px 12px -2px rgba(31, 36, 33, 0.06);
+      --shadow-lg: 0 12px 20px -4px rgba(31, 36, 33, 0.08);
+      --col-bg: #EAEAE2;
+      --card-completed-bg: #EFEFE9;
+
+      --grp-a: #2563EB;
+      --grp-b: #7C3AED;
+      --grp-c: #DB2777;
+      --grp-d: #D97706;
+      --grp-ko: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .navbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .ebc-logo { width: 110px; height: auto; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.05)); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tournament-select {
+      padding: 0.45rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background-color: var(--surface);
+      font-weight: 600;
+      color: var(--text-main);
+      outline: none;
+      font-size: 0.825rem;
+      max-width: 240px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .tournament-select:hover { border-color: var(--border-focus); }
+    .tournament-select:focus {
+      border-color: var(--brand-indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .btn {
+      padding: 0.5rem 0.875rem;
+      font-size: 0.825rem;
+      font-weight: 600;
+      border-radius: 0.5rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      letter-spacing: 0.01em;
+    }
+    .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2); }
+
+    .btn-primary { background: var(--brand-indigo); color: white; border-color: var(--brand-indigo); }
+    .btn-primary:hover { background: var(--brand-indigo-hover); border-color: var(--brand-indigo-hover); }
+    .btn-outline { background: var(--surface); border: 1px solid var(--border); color: var(--text-main); }
+    .btn-outline:hover { background: var(--surface-subtle); border-color: var(--border-focus); }
+    .btn-outline.active { background: var(--brand-indigo); color: white; border-color: var(--brand-indigo); }
+    .btn-danger { background: #EF4444; color: white; }
+    .btn-danger:hover { background: #DC2626; }
+    .btn-accent { background: var(--accent); color: white; }
+    .btn-accent:hover { background: #059669; }
+    .btn-warning { background: #F59E0B; color: white; }
+    .btn-warning:hover { background: #D97706; }
+    .btn-sm { padding: 0.325rem 0.625rem; font-size: 0.75rem; border-radius: 0.375rem; }
+
+    .status-pill {
+      padding: 0.3rem 0.65rem;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.675rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .status-admin { background-color: rgba(239, 68, 68, 0.15); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .status-scorer { background-color: rgba(245, 158, 11, 0.15); color: #FCD34D; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .status-viewer { background-color: rgba(14, 165, 233, 0.15); color: #7DD3FC; border: 1px solid rgba(14, 165, 233, 0.3); }
+    .status-live { background-color: #10B981; color: white; }
+    .status-upcoming { background-color: #F59E0B; color: white; }
+    .status-completed { background-color: #64748B; color: white; }
+
+    body.light-mode .status-admin { background-color: #FEF2F2; color: #991B1B; border-color: #FCA5A5; }
+    body.light-mode .status-scorer { background-color: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    body.light-mode .status-viewer { background-color: #F0F9FF; color: #0369A1; border-color: #BAE6FD; }
+
+    .container {
+      max-width: 1320px;
+      margin: 1.25rem auto 5rem auto;
+      padding: 0 1rem;
+    }
+
+    .main-tabs {
+      display: flex;
+      gap: 0.375rem;
+      background: var(--surface);
+      padding: 0.375rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .main-tab-btn {
+      flex: 1;
+      padding: 0.625rem 0.5rem;
+      border: 1px solid transparent;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      background: transparent;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .main-tab-btn:hover:not(.active) { color: var(--text-main); background: var(--surface-subtle); }
+    .main-tab-btn.active { background: var(--brand-indigo); color: white; box-shadow: var(--shadow-sm); }
+
+    .admin-only-element { display: none !important; }
+    .scorer-or-admin-element { display: none !important; }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .admin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .admin-card h3 {
+      margin: 0 0 1rem 0;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.625rem;
+      letter-spacing: -0.01em;
+    }
+
+    .form-group { margin-bottom: 0.875rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.725rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 0.35rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.825rem;
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      background: var(--surface);
+      color: var(--text-main);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .form-control:hover { border-color: var(--border-focus); }
+    .form-control:focus {
+      border-color: var(--brand-indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    .champion-banner {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.25) 100%);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #FCD34D;
+      border-radius: 0.875rem;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      display: none;
+    }
+    body.light-mode .champion-banner {
+      background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+      border-color: #FDE68A;
+      color: #92400E;
+    }
+    .champion-banner h2 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+    .champion-banner p { margin: 0.25rem 0 0 0; font-weight: 700; font-size: 1.15rem; }
+    .champion-players { font-size: 0.875rem; opacity: 0.9; font-weight: 600; margin-top: 4px; }
+
+    .event-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .event-banner h1 {
+      margin: 0 0 0.35rem 0;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    .meta-list {
+      display: flex;
+      gap: 1rem;
+      color: var(--text-muted);
+      font-size: 0.775rem;
+      font-weight: 500;
+      flex-wrap: wrap;
+    }
+
+    .rules-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-sm);
+      display: none;
+      transition: all 0.3s ease-in-out;
+    }
+    .rules-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .rules-header h3 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--brand-indigo);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+    .rules-section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      border-left: 3px solid var(--brand-indigo);
+      padding-left: 0.5rem;
+    }
+    .rules-list {
+      margin: 0;
+      padding-left: 1.25rem;
+      font-size: 0.825rem;
+      color: var(--text-main);
+    }
+    .rules-list li { margin-bottom: 0.35rem; }
+
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 1rem;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .dashboard-col {
+      background: var(--col-bg);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.875rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1rem;
+    }
+
+    .card-header {
+      padding: 0.65rem 0.875rem;
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      font-size: 0.825rem;
+      letter-spacing: 0.01em;
+    }
+
+    .card-header.grp-A { background: var(--grp-a); }
+    .card-header.grp-B { background: var(--grp-b); }
+    .card-header.grp-C { background: var(--grp-c); }
+    .card-header.grp-D { background: var(--grp-d); }
+    .card-header.grp-KO { background: var(--grp-ko); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.775rem;
+    }
+
+    th, td {
+      padding: 0.5rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+
+    th {
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.675rem;
+      letter-spacing: 0.04em;
+    }
+
+    .team-cell { text-align: left; font-weight: 600; }
+    .players-sub { font-size: 0.7rem; color: var(--text-muted); font-weight: normal; display: block; margin-top: 1px; }
+
+    .match-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.625rem;
+      padding: 0.75rem 0.875rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+      gap: 0.75rem;
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .match-card:hover { box-shadow: var(--shadow-md); }
+
+    .match-card.is-live {
+      border-left: 4px solid var(--accent);
+      background: rgba(16, 185, 129, 0.08);
+    }
+    body.light-mode .match-card.is-live { background: rgba(16, 185, 129, 0.04); }
+
+    .match-card.is-completed {
+      border-left: 4px solid var(--text-muted);
+      opacity: 0.9;
+      background: var(--card-completed-bg);
+    }
+
+    .match-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 95px;
+    }
+
+    .tag {
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.375rem;
+      font-size: 0.675rem;
+      font-weight: 700;
+      width: fit-content;
+      color: white;
+      letter-spacing: 0.02em;
+    }
+
+    .tag-grp-a { background: var(--grp-a); }
+    .tag-grp-b { background: var(--grp-b); }
+    .tag-grp-c { background: var(--grp-c); }
+    .tag-grp-d { background: var(--grp-d); }
+    .tag-ko { background: var(--grp-ko); }
+
+    .court-badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 0.375rem;
+      font-size: 0.675rem;
+      font-weight: 700;
+    }
+    .court-1 { background: rgba(3, 105, 161, 0.25); color: #7DD3FC; }
+    .court-2 { background: rgba(153, 27, 27, 0.25); color: #FCA5A5; }
+    .court-3 { background: rgba(146, 64, 14, 0.25); color: #FCD34D; }
+    .court-4 { background: rgba(107, 33, 168, 0.25); color: #E9D5FF; }
+    .court-default { background: rgba(51, 65, 85, 0.4); color: #CBD5E1; }
+
+    body.light-mode .court-1 { background: #E0F2FE; color: #0369A1; }
+    body.light-mode .court-2 { background: #FEE2E2; color: #991B1B; }
+    body.light-mode .court-3 { background: #FEF3C7; color: #92400E; }
+    body.light-mode .court-4 { background: #F3E8FF; color: #6B21A8; }
+    body.light-mode .court-default { background: #E2E8F0; color: #334155; }
+
+    .match-teams { flex-grow: 1; padding: 0 0.25rem; }
+
+    .team-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.15rem 0;
+      font-weight: 600;
+      font-size: 0.825rem;
+    }
+
+    .winner-highlight { color: var(--accent); font-weight: 800; }
+
+    .sub-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+      padding-bottom: 0.25rem;
+    }
+
+    .sub-tab-btn {
+      padding: 0.5rem 0.875rem;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      font-weight: 600;
+      font-size: 0.825rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border-radius: 0.375rem 0.375rem 0 0;
+    }
+    .sub-tab-btn:hover { color: var(--text-main); background: var(--surface-subtle); }
+    .sub-tab-btn.active { color: var(--brand-indigo); border-bottom-color: var(--brand-indigo); font-weight: 700; }
+
+    .col-title {
+      font-size: 0.825rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin: 0 0 0.75rem 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      letter-spacing: 0.02em;
+    }
+
+    .score-board-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      transition: all 0.2s ease;
+    }
+    .score-board-card:hover { box-shadow: var(--shadow-md); }
+
+    .score-board-card.is-completed {
+      background: var(--card-completed-bg);
+      border-color: var(--border);
+      opacity: 0.9;
+    }
+
+    .score-board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.625rem;
+    }
+
+    .score-side-box {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 0.625rem;
+      padding: 0.75rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      flex: 1;
+      position: relative;
+      transition: all 0.15s ease;
+    }
+
+    .score-side-box.is-leading {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: var(--accent);
+    }
+
+    .shuttle-badge {
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: inline-block;
+      margin-left: 4px;
+      transition: transform 0.2s;
+    }
+    .shuttle-badge:hover { transform: scale(1.25); }
+    .shuttle-inactive { opacity: 0.2; filter: grayscale(100%); }
+
+    .team-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: var(--text-main);
+      text-align: center;
+      min-height: 2.4em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .big-score-num {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--brand-indigo);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .score-controls {
+      display: flex;
+      gap: 0.375rem;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-score {
+      flex: 1;
+      padding: 0.5rem 0.25rem;
+      font-size: 1.15rem;
+      font-weight: 800;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.15s ease;
+    }
+    .btn-score:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--border-focus);
+    }
+    .btn-score:disabled { opacity: 0.3; cursor: not-allowed; background: var(--border); }
+
+    .btn-score-add {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+    .btn-score-add:hover:not(:disabled) { background: #059669; border-color: #059669; }
+
+    .tab-view { display: none !important; }
+    .tab-view.active { display: block !important; }
+
+    .set-status-badge {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+      text-transform: uppercase;
+      display: inline-block;
+    }
+    .set-status-PENDING { background-color: #334155; color: #94A3B8; }
+    .set-status-ACTIVE { background-color: rgba(245, 158, 11, 0.2); color: #FCD34D; }
+    .set-status-COMPLETED { background-color: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+
+    body.light-mode .set-status-PENDING { background-color: #E2E8F0; color: #475569; }
+    body.light-mode .set-status-ACTIVE { background-color: #FEF3C7; color: #92400E; }
+    body.light-mode .set-status-COMPLETED { background-color: #DCFCE7; color: #166534; }
+
+    .scoring-notice {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #FCA5A5;
+      padding: 0.625rem 0.875rem;
+      border-radius: 0.5rem;
+      font-size: 0.775rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    body.light-mode .scoring-notice {
+      background: #FEF2F2;
+      border-color: #FCA5A5;
+      color: #991B1B;
+    }
+
+    .btn-export-floating {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 100;
+      box-shadow: var(--shadow-lg);
+      border-radius: 9999px;
+      padding: 0.625rem 1.125rem;
+      font-size: 0.825rem;
+      font-weight: 700;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .modal-content {
+      background: var(--surface);
+      color: var(--text-main);
+      padding: 2rem;
+      border-radius: 1rem;
+      text-align: center;
+      max-width: 420px;
+      width: 90%;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+    }
+
+    .team-manage-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.775rem;
+    }
+
+    @media (max-width: 768px) {
+      .navbar { flex-direction: column; align-items: stretch; gap: 0.75rem; padding: 0.75rem 1rem; }
+      .nav-brand { justify-content: space-between; }
+      .nav-actions { justify-content: space-between; }
+      .event-banner { flex-direction: column; align-items: flex-start; }
+      .match-card { flex-direction: column; gap: 0.5rem; align-items: stretch; }
+      .match-meta { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+  <div id="loading-screen">⚡ Loading Tournament Data...</div>
+
+  <div id="app-container">
+  <nav class="navbar">
+    <div class="nav-brand">
+      <img src="logo.png" alt="EBC Logo" class="ebc-logo">
+      <div>
+        <label style="font-size:0.6rem; display:block; color:var(--text-muted); font-weight:700; letter-spacing:0.04em;">SELECT TOURNAMENT</label>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="tournament-selector" class="tournament-select" onchange="switchTournament(this.value)"></select>
+          <button class="btn btn-outline btn-sm admin-only-element" onclick="editSelectedTournament()">✏️</button>
+        </div>
+      </div>
+    </div>
+    <div class="nav-actions">
+      <button class="btn btn-outline btn-sm" id="dark-mode-toggle" onclick="toggleDarkMode()">☀️ Light Mode</button>
+      <button class="btn btn-primary btn-sm" id="auth-btn" onclick="openAuthModal()">🔑 Login</button>
+      <span id="role-indicator" class="status-pill status-viewer">VIEWER MODE</span>
+      <span id="live-indicator" class="status-pill status-upcoming">UPCOMING</span>
+    </div>
+  </nav>
+
+  <div class="container">
+
+    <div class="main-tabs" id="main-tabs-header">
+      <button class="main-tab-btn active" id="tab-viewer-btn" onclick="showMainTab('viewer-view', this)">📊 Spectator Dashboard</button>
+      <button class="main-tab-btn scorer-or-admin-element" id="tab-scoring-btn" onclick="showMainTab('scoring-view', this)">⚡ Real-Time Scoring</button>
+      <button class="main-tab-btn admin-only-element" id="tab-manage-btn" onclick="showMainTab('manage-view', this)">⚙️ Setup & Teams</button>
+    </div>
+
+    <div id="viewer-view" class="tab-view active">
+      <div id="top-champion-banner" class="champion-banner">
+        <h2>🏆 TOURNAMENT CHAMPION</h2>
+        <p id="top-champion-name">Team Name</p>
+        <div id="top-champion-players" class="champion-players"></div>
+      </div>
+
+      <div class="event-banner">
+        <div>
+          <h1 id="banner-title">Loading...</h1>
+          <div class="meta-list">
+            <span id="banner-date">📅 Date: -</span>
+            <span id="banner-venue">📍 Venue: -</span>
+            <span id="banner-format-type">⚙️ Format: -</span>
+            <span id="banner-ko-start">🏆 Knockout: -</span>
+            <span id="banner-rules-grp">📋 Group Rules: -</span>
+            <span id="banner-rules-ko">🥇 Knockout Rules: -</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="btn btn-outline btn-sm" id="btn-toggle-rules" onclick="toggleRulesCard()">📜 Show Rules & Regulations</button>
+          <div id="status-action-container" style="display:flex; gap:6px; align-items:center;"></div>
+        </div>
+      </div>
+
+      <div id="tournament-rules-card" class="rules-card">
+        <div class="rules-header">
+          <h3>📜 Official Tournament Rules & Regulations</h3>
+          <button class="btn btn-outline btn-sm" onclick="toggleRulesCard()">Close ✕</button>
+        </div>
+        <div class="rules-grid">
+          <div>
+            <div class="rules-section-title">Match Format & Scoring Rules</div>
+            <ul class="rules-list" id="rules-format-list"></ul>
+          </div>
+          <div>
+            <div class="rules-section-title">General Regulations & Etiquette</div>
+            <ul class="rules-list" id="rules-general-list"></ul>
+          </div>
+          <div>
+            <div class="rules-section-title">Additional Regulations</div>
+            <ul class="rules-list" id="rules-custom-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-tabs">
+        <button class="sub-tab-btn active" onclick="showSubTab('v-schedule', this)">🎾 Tournament Schedule</button>
+        <button class="sub-tab-btn" onclick="showSubTab('v-standings', this)">📊 Groups & Knockout Tree</button>
+      </div>
+
+      <div id="v-schedule" class="sub-tab-view">
+        <div style="margin-bottom:1rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap; justify-content:space-between; background:var(--surface); padding:0.75rem 1rem; border-radius:0.75rem; border:1px solid var(--border); box-shadow:var(--shadow-sm);">
+          <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+            <strong style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Stage:</strong>
+            <button class="btn btn-outline btn-sm active" id="btn-filter-all" onclick="setStageFilter('ALL', this)">All</button>
+            <button class="btn btn-outline btn-sm" id="btn-filter-grp" onclick="setStageFilter('GRP', this)">Group Stage</button>
+            <button class="btn btn-outline btn-sm" id="btn-filter-l2" onclick="setStageFilter('L2', this)">Level 2 Groups</button>
+            <button class="btn btn-outline btn-sm" id="btn-filter-ko" onclick="setStageFilter('KO', this)">Knockouts</button>
+            <button class="btn btn-outline btn-sm" id="btn-filter-comp" onclick="setStageFilter('COMPLETED', this)">✅ Completed Matches</button>
+          </div>
+
+          <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; gap:0.4rem; align-items:center;">
+              <strong style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Team:</strong>
+              <select id="team-filter" class="tournament-select" style="padding:0.325rem 0.5rem;" onchange="renderInteractiveMatches()"></select>
+            </div>
+            <div style="display:flex; gap:0.4rem; align-items:center;">
+              <strong style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Court:</strong>
+              <select id="court-filter" class="tournament-select" style="padding:0.325rem 0.5rem;" onchange="renderInteractiveMatches()"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid" id="dashboard-grid-container">
+          <div class="dashboard-col" id="col-currently-playing">
+            <div class="col-title">🔴 CURRENTLY PLAYING</div>
+            <div id="live-matches-container"></div>
+          </div>
+          <div class="dashboard-col" id="col-up-next">
+            <div class="col-title">⏭️ UP NEXT</div>
+            <div id="next-matches-container"></div>
+          </div>
+          <div class="dashboard-col" id="col-completed">
+            <div class="col-title">✅ COMPLETED MATCHES</div>
+            <div id="completed-matches-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="v-standings" class="sub-tab-view" style="display:none;">
+        <div id="groups-container" class="grid-2x2"></div>
+        <div class="col-title" style="margin-top:1.5rem; font-size:1rem; border-bottom:2px solid var(--border); padding-bottom:0.5rem;">🥇 KNOCKOUT STAGE STANDINGS & RESULTS</div>
+        <div id="knockout-tree-container" class="grid-2x2" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+
+    <div id="scoring-view" class="tab-view">
+      <div style="background: var(--surface); border: 1px solid var(--border); border-radius:0.75rem; padding:1rem; margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; box-shadow:var(--shadow-sm);">
+        <div>
+          <h3 style="margin:0 0 0.2rem 0; color:var(--text-main); font-size:1rem; font-weight:700;">⚡ Real-Time Court Scoring Control</h3>
+          <p style="font-size:0.775rem; color:var(--text-muted); margin:0;">Score matches dynamically. Auto-mapping available once group stages conclude.</p>
+        </div>
+        <div style="display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-warning btn-sm scorer-or-admin-element" onclick="finalizeGroupStageAndMapQF()">⚡ Finalize Stage 1 & Map Next Stage</button>
+          <button class="btn btn-accent btn-sm scorer-or-admin-element" onclick="finalizeLevel2AndMapSemis()">🏆 Finalize Level 2 & Map Semis</button>
+          <strong style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.04em;">Filter Court:</strong>
+          <select id="scoring-court-filter" class="tournament-select" style="padding:0.325rem 0.5rem;" onchange="renderScoringPanel()"></select>
+        </div>
+      </div>
+
+      <div id="scoring-notice-box"></div>
+
+      <div class="col-title" style="margin-top:0.75rem; margin-bottom:0.75rem;">🔥 ACTIVE & UPCOMING SCORING BOARDS</div>
+      <div id="live-scoring-container" class="grid-2x2" style="margin-bottom: 1.5rem;"></div>
+
+      <div class="col-title" style="margin-top:1.25rem; margin-bottom:0.75rem; color:var(--text-muted);">✅ COMPLETED MATCHES ARCHIVE</div>
+      <div id="completed-scoring-container" class="grid-2x2"></div>
+    </div>
+
+    <div id="manage-view" class="tab-view">
+      <div class="admin-grid">
+
+        <div class="admin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border); padding-bottom:0.625rem; margin-bottom:0.875rem;">
+            <h3 style="margin:0; border:none; padding:0;">1. Setup & Format</h3>
+            <button class="btn btn-outline btn-sm" onclick="populateFormFromActive()">Load Selected</button>
+          </div>
+
           <div class="form-group">
-            <label>Group Stage Set Rules</label>
-            <select id="fmt-group" class="form-control">
-              <option value="1 Set (21 Pts)" selected>1 Set (21 Points)</option>
-              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
-              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
-              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points)</option>
+            <label>Tournament ID</label>
+            <input type="text" id="t-id" class="form-control" placeholder="ebc_spring_2026">
+          </div>
+          <div class="form-group">
+            <label>Tournament Name</label>
+            <input type="text" id="t-title" class="form-control" placeholder="EBC Spring Masters 2026">
+          </div>
+          <div class="form-group">
+            <label>Tournament Date</label>
+            <input type="date" id="t-date" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Tournament Status</label>
+            <select id="t-status" class="form-control">
+              <option value="UPCOMING">UPCOMING</option>
+              <option value="LIVE">LIVE</option>
+              <option value="COMPLETED">COMPLETED</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Level 2 Group Stage Set Rules (6 Groups)</label>
-            <select id="fmt-l2" class="form-control">
-              <option value="1 Set (21 Pts)" selected>1 Set (21 Points)</option>
-              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
-              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
-              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points)</option>
-            </select>
+            <label>Venue Name</label>
+            <input type="text" id="t-venue" class="form-control" placeholder="Wakud Court 1-4">
           </div>
           <div class="form-group">
-            <label>Quarter-Finals Set Rules (Independent of Knockouts)</label>
-            <select id="fmt-qf" class="form-control">
-              <option value="1 Set (21 Pts)" selected>1 Set (21 Points)</option>
-              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
-              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
-              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points)</option>
-            </select>
+            <label>Courts (Comma Separated)</label>
+            <input type="text" id="t-courts" class="form-control" value="Court 1, Court 2, Court 3, Court 4">
           </div>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:0.875rem 0;">
+
           <div class="form-group">
-            <label>Semi-Finals Set Rules</label>
-            <select id="fmt-sf" class="form-control">
-              <option value="Best of 3 (21 Pts)" selected>Best of 3 Sets (21 Points)</option>
-              <option value="1 Set (21 Pts)">1 Set (21 Points)</option>
-              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
-              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Final Set Rules</label>
-            <select id="fmt-final" class="form-control">
-              <option value="Best of 3 (21 Pts)" selected>Best of 3 Sets (21 Points)</option>
-              <option value="1 Set (21 Pts)">1 Set (21 Points)</option>
-              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
-              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
+            <label>Main Format</label>
+            <select id="t-format-type" class="form-control" onchange="toggleFormatFields()">
+              <option value="GROUP_KO">Group Stage + Knockout</option>
+              <option value="PURE_KO">Pure Knockout</option>
+              <option value="ROUND_ROBIN">Pure Round Robin (Points Only)</option>
             </select>
           </div>
 
+          <div class="form-group" id="ko-stage-selector">
+            <label>Knockout / Next Stage Progression</label>
+            <select id="t-ko-start" class="form-control">
+              <option value="AUTO">🤖 Auto-Detect (6 Grps → L2 Groups; 8 Grps → QF)</option>
+              <option value="L2_GROUPS">Level 2 Group Stage (6 Groups → 2x3 → Semis)</option>
+              <option value="QF">Quarter Finals (8 Teams)</option>
+              <option value="SF">Semi Finals (Top 4 Qualify)</option>
+              <option value="FINAL">Direct Finals (Top 2 Qualify)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Group Stage Set Rules</label>
+            <select id="fmt-group" class="form-control">
+              <option value="1 Set (21 Pts)">1 Set (21 Points) — 10 mins</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points) — 10 mins</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points) — 15 mins</option>
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points) — 10 mins</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Level 2 Group Stage Set Rules (6 Groups)</label>
+            <select id="fmt-l2" class="form-control">
+              <option value="1 Set (21 Pts)">1 Set (21 Points) — 10 mins</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points) — 10 mins</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points) — 15 mins</option>
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points) — 10 mins</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Quarter-Finals Set Rules (Independent)</label>
+            <select id="fmt-qf" class="form-control">
+              <option value="1 Set (21 Pts)">1 Set (21 Points) — 10 mins</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points) — 10 mins</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points) — 15 mins</option>
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points) — 10 mins</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Semi-Finals Set Rules</label>
+            <select id="fmt-sf" class="form-control">
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points) — 10 mins</option>
+              <option value="1 Set (21 Pts)">1 Set (21 Points) — 10 mins</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points) — 10 mins</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points) — 15 mins</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Final Set Rules</label>
+            <select id="fmt-final" class="form-control">
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points) — 10 mins</option>
+              <option value="1 Set (21 Pts)">1 Set (21 Points) — 10 mins</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points) — 10 mins</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points) — 15 mins</option>
+            </select>
+          </div>
+
+          <input type="hidden" id="fmt-ko" value="Best of 3 (21 Pts)">
+
           <button class="btn btn-primary" style="width:100%; margin-top:0.5rem;" onclick="saveTournamentConfig()">💾 Save Configuration</button>
-<!-- ... existing code ... -->
+        </div>
+
+        <div class="admin-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border); padding-bottom:0.625rem; margin-bottom:0.875rem;">
+            <h3 style="margin:0; border:none; padding:0;">2. Teams & Rules Admin</h3>
+            <button class="btn btn-danger btn-sm" onclick="removeAllTeams()">🗑️ Remove All Teams</button>
+          </div>
+          <div style="margin-bottom:0.875rem; padding:0.625rem; background:var(--surface-subtle); border-radius:0.5rem; border:1px solid var(--border);">
+            <strong style="font-size:0.75rem; color:var(--text-main);">Excel Format (.xlsx / .csv):</strong>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin:0.2rem 0 0.4rem 0;">Headers: <code>Team Name</code>, <code>Players</code>, <code>Group</code></p>
+            <button class="btn btn-outline btn-sm" onclick="downloadExcelTemplate()">⬇️ Template</button>
+          </div>
+          <div class="form-group">
+            <label>Upload Excel</label>
+            <input type="file" id="excel-file-input" class="form-control" accept=".xlsx, .xls, .csv">
+          </div>
+          <button class="btn btn-accent btn-sm" style="width:100%; margin-bottom:0.875rem;" onclick="processExcelUpload()">Upload File</button>
+
+          <div class="form-group">
+            <label>Or Add Single Team</label>
+            <div style="display:flex; gap:4px; margin-bottom:4px;">
+              <input type="text" id="single-team-name" class="form-control" placeholder="Team Name">
+              <input type="text" id="single-team-group" class="form-control" placeholder="Group (e.g. A)" style="width:90px;">
+            </div>
+            <input type="text" id="single-team-players" class="form-control" placeholder="Player 1 & Player 2" style="margin-bottom:4px;">
+            <button class="btn btn-primary btn-sm" style="width:100%;" onclick="addSingleTeam()">Add Team</button>
+          </div>
+
+          <div class="form-group">
+            <label>Or Paste Raw Text Teams</label>
+            <textarea id="batch-teams-input" class="form-control" rows="3" placeholder="Smashers | Alex & Bob | A&#10;Shuttlers | Carl & Dan | A"></textarea>
+          </div>
+          <button class="btn btn-primary btn-sm" style="width:100%; margin-bottom:1rem;" onclick="batchAddTeamsText()">Save Text Teams</button>
+
+          <div class="form-group">
+            <label>Registered Teams (<span id="team-count">0</span>)</label>
+            <div id="manage-teams-list" style="max-height: 150px; overflow-y: auto; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.25rem;"></div>
+          </div>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:0.875rem 0;">
+
+          <h3>📜 Edit Custom Rules</h3>
+          <div class="form-group">
+            <label>Add / Edit Custom Rules (One rule per line)</label>
+            <textarea id="custom-rules-input" class="form-control" rows="4" placeholder="Players must report 15 mins prior to match.&#10;Feather shuttles (YONEX AS-20) will be used.&#10;Umpire decision is final."></textarea>
+          </div>
+          <button class="btn btn-accent btn-sm" style="width:100%;" onclick="saveCustomRules()">💾 Save Custom Rules</button>
+        </div>
+
+        <div class="admin-card">
+          <h3>3. Generate Fixtures & Controls</h3>
+          <div class="form-group">
+            <label>Start Time</label>
+            <input type="text" id="gen-time" class="form-control" value="09:00 AM">
+          </div>
+          <button class="btn btn-accent" style="width:100%; margin-bottom:0.625rem;" onclick="autoGenerateFixtures()">⚡ Auto-Generate Fixtures</button>
+          <button class="btn btn-warning btn-sm" style="width:100%; margin-bottom:0.625rem;" onclick="finalizeGroupStageAndMapQF()">⚡ Finalize Stage 1 & Map Next Stage</button>
+          <button class="btn btn-accent btn-sm" style="width:100%; margin-bottom:0.625rem;" onclick="finalizeLevel2AndMapSemis()">🏆 Finalize Level 2 & Map Semis</button>
+          <button class="btn btn-danger btn-sm" style="width:100%; margin-bottom:0.5rem;" onclick="clearFixtures()">Clear Fixtures</button>
+          <button class="btn btn-warning btn-sm" style="width:100%; margin-bottom:1rem;" onclick="resetCurrentScores()">Reset Scores</button>
+
+          <hr style="border:0; border-top:1px solid var(--border); margin:0.875rem 0;">
+          <button class="btn btn-danger btn-sm" style="width:100%;" onclick="deleteActiveTournament()">🗑️ Delete Tournament</button>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <button class="btn btn-primary btn-export-floating" onclick="exportDataToPDF()" title="Export PDF Standings & Schedule">
+    📄 Export PDF
+  </button>
+
+  <div class="modal-overlay" id="winnerModal">
+    <div class="modal-content">
+      <div style="font-size: 3.5rem; margin-bottom: 0.5rem;">🏆</div>
+      <h2 style="margin: 0; color: var(--text-main); font-size: 1.4rem; font-weight:800;">TOURNAMENT CHAMPIONS</h2>
+      <div id="winnerName" style="font-size: 1.8rem; font-weight: 800; color: var(--accent); margin: 0.5rem 0 0.2rem 0;">TEAM A</div>
+      <div id="winnerPlayers" style="font-size: 1.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 1.5rem;">Player 1 & Player 2</div>
+      <button class="btn btn-primary" style="width:100%;" onclick="closeWinnerModal()">Close Celebration</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-content" style="max-width:380px;">
+      <h3 style="margin-top:0; color:var(--text-main); font-size:1.15rem; font-weight:800;">Authorized Sign-In</h3>
+      <p style="font-size:0.775rem; color:var(--text-muted); margin-bottom:1.25rem;">Log in to access scoring or tournament administration.</p>
+      <div class="form-group" style="text-align:left;">
+        <label>Email</label>
+        <input type="email" id="auth-email" class="form-control" placeholder="scorer@ebc.com">
+      </div>
+      <div class="form-group" style="text-align:left;">
+        <label>Password</label>
+        <input type="password" id="auth-password" class="form-control" placeholder="••••••••">
+      </div>
+      <div style="display:flex; gap:0.625rem; margin-top:1.25rem;">
+        <button class="btn btn-outline" style="flex:1;" onclick="closeAuthModal()">Cancel</button>
+        <button class="btn btn-primary" style="flex:1;" onclick="submitLogin()">Sign In</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBfOyfDGKxyusEqRJtBOyFcS0egmUcHD8Y",
+      authDomain: "ebc-badminton.firebaseapp.com",
+      databaseURL: "https://ebc-badminton-default-rtdb.firebaseio.com",
+      projectId: "ebc-badminton",
+      storageBucket: "ebc-badminton.firebasestorage.app",
+      messagingSenderId: "884432498108",
+      appId: "1:884432498108:web:72d994b68c5017c9fa0fb9",
+      measurementId: "G-8MM5TY22SW"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const auth = firebase.auth();
+
+    let currentTournamentId = "";
+    let userRole = "viewer";
+    let localData = { tournaments: {}, teams: {}, fixtures: {}, scores: {} };
+    let activeStageFilter = 'ALL';
+    let selectedDateFilter = 'ALL';
+    let initialLoadComplete = false;
+
     const STAGE_PRIORITY = { 'GRP': 1, 'L2': 2, 'QF': 3, 'SF': 4, 'FINAL': 5 };
 
     function getStageFormatRule(tourney, stageCat) {
@@ -68,12 +1185,165 @@
       return (ruleStr || '').startsWith('1 Set');
     }
 
-    function getTargetPointsForRule(ruleStr) {
-      return (ruleStr || '').includes('15 Pts') ? 15 : 21;
+    window.addEventListener('DOMContentLoaded', () => {
+      auth.onAuthStateChanged((user) => {
+        const authBtn = document.getElementById('auth-btn');
+        if (user) {
+          authBtn.innerText = "🚪 Logout";
+          authBtn.onclick = handleLogout;
+          if (user.email && user.email.includes("admin")) {
+            userRole = "admin";
+          } else {
+            userRole = "scorer";
+          }
+        } else {
+          userRole = "viewer";
+          authBtn.innerText = "🔑 Login";
+          authBtn.onclick = openAuthModal;
+        }
+        applyRoleUI();
+        renderActiveTournament();
+      });
+
+      db.ref().on('value', (snapshot) => {
+        const val = snapshot.val() || {};
+        localData = val;
+
+        const tourneys = localData.tournaments || {};
+        const availableKeys = Object.keys(tourneys);
+
+        if (availableKeys.length === 0) {
+          seedDefaultData();
+          return;
+        }
+
+        if (!currentTournamentId || !tourneys[currentTournamentId]) {
+          const today = new Date().toISOString().split('T')[0];
+          let targetKey = availableKeys.find(k => tourneys[k].date === today);
+
+          if (!targetKey) {
+            const futureKeys = availableKeys
+              .filter(k => tourneys[k].date && tourneys[k].date > today)
+              .sort((a, b) => tourneys[a].date.localeCompare(tourneys[b].date));
+            if (futureKeys.length > 0) targetKey = futureKeys[0];
+          }
+
+          if (!targetKey) {
+            const pastKeys = availableKeys
+              .filter(k => tourneys[k].date)
+              .sort((a, b) => tourneys[b].date.localeCompare(tourneys[a].date));
+            if (pastKeys.length > 0) targetKey = pastKeys[0];
+          }
+
+          currentTournamentId = targetKey || availableKeys[0];
+        }
+
+        populateDateDropdown();
+        populateTournamentDropdown();
+        renderActiveTournament();
+
+        if (!initialLoadComplete) {
+          initialLoadComplete = true;
+          document.getElementById('loading-screen').style.display = 'none';
+          document.getElementById('app-container').style.display = 'block';
+        }
+      });
+    });
+
+    function openAuthModal() { document.getElementById('authModal').style.display = 'flex'; }
+    function closeAuthModal() { document.getElementById('authModal').style.display = 'none'; }
+
+    function submitLogin() {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      if (!email || !password) return alert("Please enter both email and password.");
+
+      auth.signInWithEmailAndPassword(email, password)
+        .then(() => { closeAuthModal(); alert("Logged in successfully!"); })
+        .catch((err) => alert("Login Failed: " + err.message));
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-<!-- ... existing code ... -->
+    function handleLogout() {
+      auth.signOut().then(() => alert("Logged out successfully."));
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      const btn = document.getElementById('dark-mode-toggle');
+      if (btn) btn.innerText = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+    }
+
+    function applyRoleUI() {
+      const roleInd = document.getElementById('role-indicator');
+      const mainTabsHeader = document.getElementById('main-tabs-header');
+
+      if (userRole === 'admin') {
+        roleInd.style.display = "flex";
+        roleInd.className = "status-pill status-admin";
+        roleInd.innerText = "ADMIN MODE";
+        mainTabsHeader.style.display = "flex";
+        document.querySelectorAll('.admin-only-element').forEach(el => el.style.setProperty('display', 'inline-flex', 'important'));
+        document.querySelectorAll('.scorer-or-admin-element').forEach(el => el.style.setProperty('display', 'inline-flex', 'important'));
+      } else if (userRole === 'scorer') {
+        roleInd.style.display = "flex";
+        roleInd.className = "status-pill status-scorer";
+        roleInd.innerText = "SCORER MODE";
+        mainTabsHeader.style.display = "flex";
+        document.querySelectorAll('.admin-only-element').forEach(el => el.style.setProperty('display', 'none', 'important'));
+        document.querySelectorAll('.scorer-or-admin-element').forEach(el => el.style.setProperty('display', 'inline-flex', 'important'));
+      } else {
+        roleInd.style.display = "none";
+        roleInd.className = "status-pill status-viewer";
+        roleInd.innerText = "VIEWER MODE";
+        mainTabsHeader.style.display = "none";
+        document.querySelectorAll('.admin-only-element').forEach(el => el.style.setProperty('display', 'none', 'important'));
+        document.querySelectorAll('.scorer-or-admin-element').forEach(el => el.style.setProperty('display', 'none', 'important'));
+        showMainTab('viewer-view', document.getElementById('tab-viewer-btn'));
+      }
+    }
+
+    function verifyPermission(requiredRole = 'scorer') {
+      if (requiredRole === 'admin' && userRole !== 'admin') {
+        alert("Access Denied: Admin privileges required.");
+        return false;
+      }
+      if (requiredRole === 'scorer' && userRole !== 'admin' && userRole !== 'scorer') {
+        alert("Access Denied: Scorer or Admin privileges required.");
+        return false;
+      }
+      return true;
+    }
+
+    function seedDefaultData() {
+      const today = new Date().toISOString().split('T')[0];
+      const initialSeed = {
+        tournaments: {
+          "ebc_championship_2026": {
+            name: "EBC Badminton Premier League 2026",
+            date: today,
+            venue: "Wakud Sports Complex",
+            courts: "Court 1, Court 2, Court 3, Court 4",
+            formatType: "GROUP_KO",
+            koStart: "AUTO",
+            rulesGroup: "1 Set (21 Pts)",
+            rulesL2: "1 Set (21 Pts)",
+            rulesQF: "1 Set (21 Pts)",
+            rulesSF: "Best of 3 (21 Pts)",
+            rulesFinal: "Best of 3 (21 Pts)",
+            rulesKO: "Best of 3 (21 Pts)",
+            customRules: [
+              "Players must report 15 minutes prior to match schedule.",
+              "Standard BWF badminton rules apply unless explicitly modified.",
+              "Decision of match umpires & tournament referee is final."
+            ],
+            status: "LIVE"
+          }
+        }
+      };
+      db.ref().update(initialSeed);
+    }
+
     function toggleFormatFields() {
       const formatType = document.getElementById('t-format-type').value;
       const koStageSelector = document.getElementById('ko-stage-selector');
@@ -86,7 +1356,32 @@
       if (l2Rules) l2Rules.disabled = (formatType === 'ROUND_ROBIN');
       if (qfRules) qfRules.disabled = (formatType === 'ROUND_ROBIN');
     }
-<!-- ... existing code ... -->
+
+    function toggleRulesCard() {
+      const card = document.getElementById('tournament-rules-card');
+      const btn = document.getElementById('btn-toggle-rules');
+      if (card.style.display === 'block') {
+        card.style.display = 'none';
+        btn.innerText = '📜 Show Rules & Regulations';
+        btn.classList.remove('active');
+      } else {
+        card.style.display = 'block';
+        btn.innerText = '📜 Hide Rules & Regulations';
+        btn.classList.add('active');
+      }
+    }
+
+    function renderRulesAndRegulations(tourney) {
+      const fmtList = document.getElementById('rules-format-list');
+      const genList = document.getElementById('rules-general-list');
+      const customList = document.getElementById('rules-custom-list');
+
+      fmtList.innerHTML = ''; genList.innerHTML = ''; customList.innerHTML = '';
+
+      const groupRuleText = tourney.rulesGroup || '1 Set (21 Pts)';
+      const koRuleText = tourney.rulesKO || 'Best of 3 (21 Pts)';
+      const formatType = tourney.formatType || 'GROUP_KO';
+
       if (formatType !== 'PURE_KO') {
         fmtList.innerHTML += `<li><strong>Group Stage Format:</strong> Matches played as ${groupRuleText} (${getMatchDurationMinutes(groupRuleText)} mins). Winner awards 2 points; Loser 0 points.</li>`;
         fmtList.innerHTML += `<li><strong>Standings Tie-Breaker:</strong> Group rankings decided by Total Points > Point Difference (+/-) > Points For (+).</li>`;
@@ -100,14 +1395,132 @@
         fmtList.innerHTML += `<li><strong>Quarter-Finals:</strong> Played as ${qfText} (${getMatchDurationMinutes(qfText)} mins).</li>`;
         fmtList.innerHTML += `<li><strong>Semi-Finals & Final:</strong> SF played as ${sfText} (${getMatchDurationMinutes(sfText)} mins); Final played as ${finalText} (${getMatchDurationMinutes(finalText)} mins).</li>`;
       }
-<!-- ... existing code ... -->
+
+      genList.innerHTML += `<li><strong>Venue:</strong> ${tourney.venue || 'Designated Courts'}. Assigned courts: ${tourney.courts || 'Court 1'}.</li>`;
+      genList.innerHTML += `<li><strong>Punctuality:</strong> Teams failing to show up within 10 mins of match call will forfeit.</li>`;
+      genList.innerHTML += `<li><strong>Shuttlecock & Equipment:</strong> Tournament-approved shuttles will be used for all matches.</li>`;
+
+      const customRules = tourney.customRules || [
+        "Players must report 15 minutes prior to match schedule.",
+        "Umpire decision is final and binding."
+      ];
+
+      customRules.forEach(r => { if (r.trim()) customList.innerHTML += `<li>${r}</li>`; });
+
+      const customInput = document.getElementById('custom-rules-input');
+      if (customInput) {
+        customInput.value = Array.isArray(customRules) ? customRules.join('\n') : customRules;
+      }
+    }
+
+    function saveCustomRules() {
+      if (!verifyPermission('admin')) return;
+      const text = document.getElementById('custom-rules-input').value;
+      const rulesArray = text.split('\n').map(s => s.trim()).filter(s => s.length > 0);
+
+      db.ref(`tournaments/${currentTournamentId}/customRules`).set(rulesArray)
+        .then(() => alert("Custom rules updated successfully!"))
+        .catch(err => alert("Error saving rules: " + err.message));
+    }
+
+    function showMainTab(viewId, btn) {
+      if (viewId === 'manage-view' && !verifyPermission('admin')) return;
+      if (viewId === 'scoring-view' && !verifyPermission('scorer')) return;
+
+      document.querySelectorAll('.tab-view').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.main-tab-btn').forEach(e => e.classList.remove('active'));
+
+      document.getElementById(viewId).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function showSubTab(tabId, btn) {
+      document.querySelectorAll('.sub-tab-view').forEach(e => e.style.display = 'none');
+      document.querySelectorAll('.sub-tab-btn').forEach(e => e.classList.remove('active'));
+      document.getElementById(tabId).style.display = 'block';
+      btn.classList.add('active');
+    }
+
+    function setStageFilter(filterType, btn) {
+      activeStageFilter = filterType;
+      ['btn-filter-all', 'btn-filter-grp', 'btn-filter-l2', 'btn-filter-ko', 'btn-filter-comp'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+      });
+      btn.classList.add('active');
+      renderInteractiveMatches();
+    }
+
+    function switchTournament(tId) {
+      currentTournamentId = tId;
+      renderActiveTournament();
+    }
+
+    function populateDateDropdown() {
+      const dateSelector = document.getElementById('date-selector');
+      if (!dateSelector) return;
+      dateSelector.innerHTML = '<option value="ALL">All Dates</option>';
+      const tournaments = localData.tournaments || {};
+
+      const dates = new Set();
+      Object.values(tournaments).forEach(t => { if (t.date) dates.add(t.date); });
+
+      Array.from(dates).sort().reverse().forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d; opt.innerText = d;
+        if (d === selectedDateFilter) opt.selected = true;
+        dateSelector.appendChild(opt);
+      });
+    }
+
+    function populateTournamentDropdown() {
+      const selector = document.getElementById('tournament-selector');
+      selector.innerHTML = '';
+      const tournaments = localData.tournaments || {};
+
+      const keys = Object.keys(tournaments).filter(key => {
+        if (selectedDateFilter === 'ALL') return true;
+        return tournaments[key].date === selectedDateFilter;
+      });
+
+      keys.forEach(key => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        const dateStr = tournaments[key].date ? ` [${tournaments[key].date}]` : '';
+        opt.innerText = `${tournaments[key].name}${dateStr} (${tournaments[key].status || 'UPCOMING'})`;
+        if (key === currentTournamentId) opt.selected = true;
+        selector.appendChild(opt);
+      });
+
+      if (keys.length > 0 && (!currentTournamentId || !keys.includes(currentTournamentId))) {
+        currentTournamentId = keys[0];
+      }
+    }
+
+    function editSelectedTournament() {
+      if (!verifyPermission('admin')) return;
+      populateFormFromActive();
+      showMainTab('manage-view', document.getElementById('tab-manage-btn'));
+    }
+
+    function populateFormFromActive() {
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      document.getElementById('t-id').value = currentTournamentId;
+      document.getElementById('t-title').value = tourney.name || '';
+      document.getElementById('t-date').value = tourney.date || '';
+      document.getElementById('t-status').value = tourney.status || 'UPCOMING';
+      document.getElementById('t-venue').value = tourney.venue || '';
+      document.getElementById('t-courts').value = tourney.courts || 'Court 1, Court 2, Court 3, Court 4';
+      document.getElementById('t-format-type').value = tourney.formatType || 'GROUP_KO';
+      document.getElementById('t-ko-start').value = tourney.koStart || 'AUTO';
+
       if (tourney.rulesGroup) document.getElementById('fmt-group').value = tourney.rulesGroup;
       if (document.getElementById('fmt-l2')) document.getElementById('fmt-l2').value = tourney.rulesL2 || tourney.rulesGroup || '1 Set (21 Pts)';
       if (document.getElementById('fmt-qf')) document.getElementById('fmt-qf').value = tourney.rulesQF || '1 Set (21 Pts)';
       if (document.getElementById('fmt-sf')) document.getElementById('fmt-sf').value = tourney.rulesSF || tourney.rulesKO || 'Best of 3 (21 Pts)';
       if (document.getElementById('fmt-final')) document.getElementById('fmt-final').value = tourney.rulesFinal || tourney.rulesKO || 'Best of 3 (21 Pts)';
       if (tourney.rulesKO) document.getElementById('fmt-ko').value = tourney.rulesKO;
-      
+
       toggleFormatFields();
     }
 
@@ -148,7 +1561,170 @@
         rulesFinal: rulesFinal,
         rulesKO: rulesKO
       };
-<!-- ... existing code ... -->
+
+      db.ref(`tournaments/${id}`).update(tournamentPayload)
+        .then(() => {
+          currentTournamentId = id;
+          alert(`Tournament "${name}" saved successfully!`);
+          showMainTab('viewer-view', document.getElementById('tab-viewer-btn'));
+        })
+        .catch(err => alert("Firebase Error: " + err.message));
+    }
+
+    function deleteActiveTournament() {
+      if (!verifyPermission('admin')) return;
+      if (!currentTournamentId) return alert("No active tournament selected to delete.");
+
+      const tourneyName = ((localData.tournaments || {})[currentTournamentId] || {}).name || currentTournamentId;
+      if (!confirm(`Are you sure you want to permanently delete "${tourneyName}" (${currentTournamentId})?`)) return;
+
+      const targetId = currentTournamentId;
+      Promise.all([
+        db.ref(`tournaments/${targetId}`).remove(),
+        db.ref(`teams/${targetId}`).remove(),
+        db.ref(`fixtures/${targetId}`).remove(),
+        db.ref(`scores/${targetId}`).remove()
+      ])
+      .then(() => {
+        alert(`Tournament "${tourneyName}" deleted successfully.`);
+        currentTournamentId = "";
+        window.location.reload();
+      })
+      .catch((err) => alert("Failed to delete tournament: " + err.message));
+    }
+
+    function renderActiveTournament() {
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+
+      document.getElementById('banner-title').innerText = tourney.name || 'Select or Create a Tournament';
+      let dateDisplay = 'TBD';
+      if (tourney.date) {
+        const parsedDate = new Date(tourney.date);
+        if (!isNaN(parsedDate)) {
+          dateDisplay = parsedDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+        } else {
+          dateDisplay = tourney.date;
+        }
+      }
+
+      document.getElementById('banner-date').innerText = "📅 Date: " + dateDisplay;
+      document.getElementById('banner-venue').innerText = "📍 Venue: " + (tourney.venue || 'TBD');
+      document.getElementById('banner-format-type').innerText = "⚙️ Format: " + (tourney.formatType || 'GROUP_KO').replace('_', ' + ');
+      document.getElementById('banner-ko-start').innerText = "🏆 Knockout: " + (tourney.koStart || 'AUTO');
+      document.getElementById('banner-rules-grp').innerText = "📋 Group: " + (tourney.rulesGroup || '1 Set (21 Pts)');
+      document.getElementById('banner-rules-ko').innerText = `🥇 QF: ${tourney.rulesQF || '1 Set (21 Pts)'} | SF: ${tourney.rulesSF || tourney.rulesKO || 'Best of 3 (21 Pts)'} | Final: ${tourney.rulesFinal || tourney.rulesKO || 'Best of 3 (21 Pts)'}`;
+
+      renderRulesAndRegulations(tourney);
+
+      const liveInd = document.getElementById('live-indicator');
+      const tourneyStatus = tourney.status || "UPCOMING";
+
+      if (tourneyStatus === 'LIVE') {
+        liveInd.className = "status-pill status-live";
+        liveInd.innerText = "● LIVE TOURNAMENT";
+      } else if (tourneyStatus === 'COMPLETED') {
+        liveInd.className = "status-pill status-completed";
+        liveInd.innerText = "COMPLETED";
+      } else {
+        liveInd.className = "status-pill status-upcoming";
+        liveInd.innerText = "UPCOMING";
+      }
+
+      const colCurrentlyPlaying = document.getElementById('col-currently-playing');
+      const colUpNext = document.getElementById('col-up-next');
+      if (tourneyStatus === 'COMPLETED') {
+        if (colCurrentlyPlaying) colCurrentlyPlaying.style.display = 'none';
+        if (colUpNext) colUpNext.style.display = 'none';
+      } else {
+        if (colCurrentlyPlaying) colCurrentlyPlaying.style.display = 'block';
+        if (colUpNext) colUpNext.style.display = 'block';
+      }
+
+      const actionContainer = document.getElementById('status-action-container');
+      if (userRole === 'admin') {
+        actionContainer.innerHTML = `
+          <select class="form-control" style="font-size:0.75rem; padding:0.325rem 0.5rem; font-weight:700;" onchange="setTournamentState(this.value)">
+            <option value="UPCOMING" ${tourneyStatus === 'UPCOMING' ? 'selected' : ''}>⏳ Mark Upcoming</option>
+            <option value="LIVE" ${tourneyStatus === 'LIVE' ? 'selected' : ''}>🚀 Mark Live</option>
+            <option value="COMPLETED" ${tourneyStatus === 'COMPLETED' ? 'selected' : ''}>✅ Mark Completed</option>
+          </select>
+        `;
+      } else {
+        actionContainer.innerHTML = '';
+      }
+
+      const courtSelect = document.getElementById('court-filter');
+      const scoringCourtSelect = document.getElementById('scoring-court-filter');
+      const teamSelect = document.getElementById('team-filter');
+
+      courtSelect.innerHTML = '<option value="ALL">All Courts</option>';
+      scoringCourtSelect.innerHTML = '<option value="ALL">All Courts</option>';
+
+      const courts = (tourney.courts || "Court 1").split(',').map(c => c.trim());
+      courts.forEach(c => {
+        courtSelect.innerHTML += `<option value="${c}">${c}</option>`;
+        scoringCourtSelect.innerHTML += `<option value="${c}">${c}</option>`;
+      });
+
+      if (teamSelect) {
+        teamSelect.innerHTML = '<option value="ALL">All Teams</option>';
+        const teamsObj = (localData.teams || {})[currentTournamentId] || {};
+        const sortedTeams = Object.values(teamsObj).sort((a,b) => (a.name||'').localeCompare(b.name||''));
+        sortedTeams.forEach(t => { teamSelect.innerHTML += `<option value="${t.name}">${t.name}</option>`; });
+      }
+
+      renderManageTeamsList();
+      checkTournamentChampion();
+      renderStandingsAndGroups();
+      renderInteractiveMatches();
+      if (userRole === 'admin' || userRole === 'scorer') renderScoringPanel();
+    }
+
+    function setTournamentState(status) {
+      if (!verifyPermission('admin')) return;
+      db.ref(`tournaments/${currentTournamentId}/status`).set(status);
+    }
+
+    function checkTournamentChampion() {
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const teamsObj = (localData.teams || {})[currentTournamentId] || {};
+      const finalFixture = fixturesObj['FINAL'];
+      const finalScore = scoresObj['FINAL'];
+
+      const topBanner = document.getElementById('top-champion-banner');
+      const championNameEl = document.getElementById('top-champion-name');
+      const championPlayersEl = document.getElementById('top-champion-players');
+
+      const playerMap = {};
+      Object.values(teamsObj).forEach(t => { if(t && t.name) playerMap[t.name] = t.players || ''; });
+
+      if (finalFixture && finalScore && finalScore.status === 'COMPLETED') {
+        let winner = null;
+        if (finalFixture.type === 'single') {
+          const scA = parseInt(finalScore.scoreA || 0, 10);
+          const scB = parseInt(finalScore.scoreB || 0, 10);
+          if (scA > scB) winner = finalFixture.teamA;
+          else if (scB > scA) winner = finalFixture.teamB;
+        } else {
+          let setsA = 0, setsB = 0;
+          if (parseInt(finalScore.s1a||0) > parseInt(finalScore.s1b||0)) setsA++; else if (parseInt(finalScore.s1b||0) > parseInt(finalScore.s1a||0)) setsB++;
+          if (parseInt(finalScore.s2a||0) > parseInt(finalScore.s2b||0)) setsA++; else if (parseInt(finalScore.s2b||0) > parseInt(finalScore.s2a||0)) setsB++;
+          if (parseInt(finalScore.s3a||0) > parseInt(finalScore.s3b||0)) setsA++; else if (parseInt(finalScore.s3a||0) < parseInt(finalScore.s3b||0)) setsB++;
+          if (setsA > setsB) winner = finalFixture.teamA;
+          else if (setsB > setsA) winner = finalFixture.teamB;
+        }
+
+        if (winner && !winner.includes('Winner')) {
+          topBanner.style.display = 'block';
+          championNameEl.innerText = winner;
+          championPlayersEl.innerText = playerMap[winner] ? `Players: ${playerMap[winner]}` : '';
+          return;
+        }
+      }
+      topBanner.style.display = 'none';
+    }
+
     function getStageCategory(stageStr) {
       if (!stageStr) return 'GRP';
       const s = stageStr.toUpperCase();
@@ -158,7 +1734,42 @@
       if (s.includes('L2') || s.includes('LEVEL 2')) return 'L2';
       return 'GRP';
     }
-<!-- ... existing code ... -->
+
+    function sortMatchesChronologicallyAndByStage(matchesList) {
+      return matchesList.sort((a, b) => {
+        const catA = getStageCategory(a.stage);
+        const catB = getStageCategory(b.stage);
+        const priorityA = STAGE_PRIORITY[catA] || 99;
+        const priorityB = STAGE_PRIORITY[catB] || 99;
+
+        if (priorityA !== priorityB) return priorityA - priorityB;
+        const timeA = a.scheduledTimestamp || 0;
+        const timeB = b.scheduledTimestamp || 0;
+        if (timeA !== timeB) return timeA - timeB;
+        return (a.matchOrder || 0) - (b.matchOrder || 0);
+      });
+    }
+
+    function getCourtBadgeClass(courtName) {
+      if (!courtName) return 'court-default';
+      const c = courtName.toLowerCase();
+      if (c.includes('1')) return 'court-1';
+      if (c.includes('2')) return 'court-2';
+      if (c.includes('3')) return 'court-3';
+      if (c.includes('4')) return 'court-4';
+      return 'court-default';
+    }
+
+    function getGroupBadgeClass(groupStr) {
+      if (!groupStr) return 'tag-grp-a';
+      const g = groupStr.toUpperCase();
+      if (g === 'A' || g.includes('GRP A')) return 'tag-grp-a';
+      if (g === 'B' || g.includes('GRP B')) return 'tag-grp-b';
+      if (g === 'C' || g.includes('GRP C')) return 'tag-grp-c';
+      if (g === 'D' || g.includes('GRP D')) return 'tag-grp-d';
+      return 'tag-ko';
+    }
+
     function calculateGroupStandings() {
       const teamsObj = (localData.teams || {})[currentTournamentId] || {};
       const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
@@ -173,22 +1784,37 @@
       });
 
       Object.values(fixturesObj).forEach(f => {
-        if (f && f.type === 'single' && f.group && f.group !== 'KO' && !String(f.group).startsWith('L2-') && groups[f.group]) {
+        if (f && f.group && f.group !== 'KO' && !String(f.group).startsWith('L2-') && groups[f.group]) {
           const mScore = scoresObj[f.id] || {};
-          const scoreA = parseInt(mScore.scoreA, 10);
-          const scoreB = parseInt(mScore.scoreB, 10);
+          if (mScore.status === 'COMPLETED') {
+            let ptsA = 0, ptsB = 0, setsA = 0, setsB = 0;
+            if (f.type === 'single') {
+              ptsA = parseInt(mScore.scoreA || 0, 10);
+              ptsB = parseInt(mScore.scoreB || 0, 10);
+              if (ptsA > ptsB) setsA = 1;
+              else if (ptsB > ptsA) setsB = 1;
+            } else {
+              [['s1a','s1b'], ['s2a','s2b'], ['s3a','s3b']].forEach(([kA, kB]) => {
+                const a = parseInt(mScore[kA] || 0, 10);
+                const b = parseInt(mScore[kB] || 0, 10);
+                if (a > 0 || b > 0) {
+                  ptsA += a; ptsB += b;
+                  if (a > b) setsA++;
+                  else if (b > a) setsB++;
+                }
+              });
+            }
 
-          if (!isNaN(scoreA) && !isNaN(scoreB) && mScore.status === 'COMPLETED') {
             const teamA = groups[f.group].find(t => t.name === f.teamA);
             const teamB = groups[f.group].find(t => t.name === f.teamB);
 
             if (teamA && teamB) {
               teamA.p++; teamB.p++;
-              teamA.pf += scoreA; teamA.pa += scoreB;
-              teamB.pf += scoreB; teamB.pa += scoreA;
+              teamA.pf += ptsA; teamA.pa += ptsB;
+              teamB.pf += ptsB; teamB.pa += ptsA;
 
-              if (scoreA > scoreB) { teamA.w++; teamA.pts += 2; teamB.l++; }
-              else if (scoreB > scoreA) { teamB.w++; teamB.pts += 2; teamA.l++; }
+              if (setsA > setsB) { teamA.w++; teamA.pts += 2; teamB.l++; }
+              else if (setsB > setsA) { teamB.w++; teamB.pts += 2; teamA.l++; }
             }
           }
         }
@@ -225,8 +1851,7 @@
               if (ptsA > ptsB) setsA = 1;
               else if (ptsB > ptsA) setsB = 1;
             } else {
-              const sPairs = [['s1a','s1b'], ['s2a','s2b'], ['s3a','s3b']];
-              sPairs.forEach(([kA, kB]) => {
+              [['s1a','s1b'], ['s2a','s2b'], ['s3a','s3b']].forEach(([kA, kB]) => {
                 const a = parseInt(mScore[kA] || 0, 10);
                 const b = parseInt(mScore[kB] || 0, 10);
                 if (a > 0 || b > 0) {
@@ -303,7 +1928,7 @@
       }
 
       const l2Groups = calculateLevel2Standings();
-      Object.keys(l2Groups).forEach((l2Key, idx) => {
+      Object.keys(l2Groups).forEach((l2Key) => {
         const l2Teams = l2Groups[l2Key];
         const rowsHtml = l2Teams.map((t, rIdx) => {
           const diff = t.pf - t.pa;
@@ -319,7 +1944,7 @@
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
-          <div class="card-header ${idx % 2 === 0 ? 'grp-A' : 'grp-B'}">${l2Key} (Level 2 Standings)</div>
+          <div class="card-header grp-KO">${l2Key} (Level 2 Standings — Top 2 to Semis)</div>
           <table>
             <thead>
               <tr>
@@ -331,30 +1956,685 @@
         `;
         container.appendChild(card);
       });
-<!-- ... existing code ... -->
+
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+
+      const koFixtures = Object.values(fixturesObj).filter(f => f.group === 'KO');
+      if (koFixtures.length === 0) {
+        koContainer.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">Knockout fixtures not generated yet.</div>';
+        return;
+      }
+
+      const stageGroups = { 'Quarter Finals': [], 'Semi Finals': [], 'Finals': [] };
+      koFixtures.forEach(f => {
+        const stageCat = getStageCategory(f.stage);
+        if (stageCat === 'QF') stageGroups['Quarter Finals'].push(f);
+        else if (stageCat === 'SF') stageGroups['Semi Finals'].push(f);
+        else if (stageCat === 'FINAL') stageGroups['Finals'].push(f);
+      });
+
+      Object.keys(stageGroups).forEach(sTitle => {
+        const matchesList = stageGroups[sTitle];
+        if (matchesList.length === 0) return;
+
+        let rowsHtml = matchesList.map(f => {
+          const s = scoresObj[f.id] || {};
+          let scoreText = '-';
+          if (f.type === 'single') {
+            scoreText = (s.scoreA !== undefined && s.scoreB !== undefined) ? `${s.scoreA} - ${s.scoreB}` : '-';
+          } else {
+            const sets = [];
+            if (s.s1a || s.s1b) sets.push(`${s.s1a||0}-${s.s1b||0}`);
+            if (s.s2a || s.s2b) sets.push(`${s.s2a||0}-${s.s2b||0}`);
+            if (s.s3a || s.s3b) sets.push(`${s.s3a||0}-${s.s3b||0}`);
+            scoreText = sets.length > 0 ? sets.join(', ') : '-';
+          }
+
+          return `
+            <tr>
+              <td class="team-cell">
+                <span class="tag tag-ko" style="font-size:0.55rem; margin-bottom:2px;">[${f.id}]</span>
+                <div>${f.teamA} <br><span style="color:var(--text-muted); font-size:0.68rem;">vs</span> ${f.teamB}</div>
+              </td>
+              <td><span class="court-badge ${getCourtBadgeClass(f.court)}">${f.court}</span></td>
+              <td><strong>${scoreText}</strong></td>
+              <td><span class="status-pill ${s.status === 'COMPLETED' ? 'status-completed' : (s.status === 'IN_PROGRESS' ? 'status-live' : 'status-upcoming')}">${s.status || 'SCHEDULED'}</span></td>
+            </tr>
+          `;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-header grp-KO">${sTitle} Standings</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left;">Match</th><th>Court</th><th>Score</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+        koContainer.appendChild(card);
+      });
+    }
+
+    function renderInteractiveMatches() {
+      const selectedCourt = document.getElementById('court-filter').value;
+      const selectedTeam = document.getElementById('team-filter') ? document.getElementById('team-filter').value : 'ALL';
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+      const teamsObj = (localData.teams || {})[currentTournamentId] || {};
+
+      const playerMap = {};
+      Object.values(teamsObj).forEach(t => { playerMap[t.name] = t.players || ''; });
+
+      let matches = Object.keys(fixturesObj).map(k => ({ id: k, ...fixturesObj[k] }));
+
+      if (activeStageFilter === 'GRP') {
+        matches = matches.filter(m => m.group !== 'KO' && !String(m.group || '').startsWith('L2-'));
+      } else if (activeStageFilter === 'L2') {
+        matches = matches.filter(m => String(m.group || '').startsWith('L2-'));
+      } else if (activeStageFilter === 'KO') {
+        matches = matches.filter(m => m.group === 'KO');
+      } else if (activeStageFilter === 'COMPLETED') {
+        matches = matches.filter(m => (scoresObj[m.id] || {}).status === 'COMPLETED');
+      }
+
+      if (selectedCourt !== 'ALL') {
+        matches = matches.filter(m => m.court === selectedCourt);
+      }
+
+      if (selectedTeam !== 'ALL') {
+        matches = matches.filter(m => m.teamA === selectedTeam || m.teamB === selectedTeam);
+      }
+
+      matches = sortMatchesChronologicallyAndByStage(matches);
+
+      const liveContainer = document.getElementById('live-matches-container');
+      const nextContainer = document.getElementById('next-matches-container');
+      const compContainer = document.getElementById('completed-matches-container');
+
+      [liveContainer, nextContainer, compContainer].forEach(el => el.innerHTML = '');
+
+      let counts = { live:0, next:0, comp:0 };
+
+      matches.forEach(f => {
+        const s = scoresObj[f.id] || {};
+        const matchStatus = s.status || 'SCHEDULED';
+
+        let scoreDisplay = '-';
+        let winA = false, winB = false;
+
+        if (f.type === 'single') {
+          const scA = s.scoreA !== undefined && s.scoreA !== '' ? parseInt(s.scoreA, 10) : '-';
+          const scB = s.scoreB !== undefined && s.scoreB !== '' ? parseInt(s.scoreB, 10) : '-';
+          scoreDisplay = `${scA} - ${scB}`;
+          if (matchStatus === 'COMPLETED' && scA !== '-' && scB !== '-') {
+            winA = scA > scB; winB = scB > scA;
+          }
+        } else {
+          const setsArr = [];
+          if (s.s1a || s.s1b) setsArr.push(`${s.s1a||0}-${s.s1b||0}`);
+          if (s.s2a || s.s2b) setsArr.push(`${s.s2a||0}-${s.s2b||0}`);
+          if (s.s3a || s.s3b) setsArr.push(`${s.s3a||0}-${s.s3b||0}`);
+          scoreDisplay = setsArr.length > 0 ? setsArr.join(', ') : '-';
+        }
+
+        const playersA = playerMap[f.teamA] ? ` (${playerMap[f.teamA]})` : '';
+        const playersB = playerMap[f.teamB] ? ` (${playerMap[f.teamB]})` : '';
+
+        const card = document.createElement('div');
+        card.className = `match-card ${matchStatus === 'IN_PROGRESS' ? 'is-live' : ''} ${matchStatus === 'COMPLETED' ? 'is-completed' : ''}`;
+
         card.innerHTML = `
           <div class="match-meta">
             <span class="tag ${getGroupBadgeClass(f.group)}">[${f.id}] ${f.stage}</span>
             <span style="font-size:0.65rem; color:var(--text-muted);">${f.time} (${f.durationMins || 10}m) | <span class="court-badge ${getCourtBadgeClass(f.court)}">${f.court || 'Court 1'}</span></span>
           </div>
-<!-- ... existing code ... -->
+          <div class="match-teams">
+            <div class="team-row ${winA ? 'winner-highlight' : ''}">
+              <span>${winA ? '🏆 ' : ''}${f.teamA}<span style="font-size:0.68rem; color:var(--text-muted); font-weight:normal;">${playersA}</span></span>
+            </div>
+            <div class="team-row ${winB ? 'winner-highlight' : ''}">
+              <span>${winB ? '🏆 ' : ''}${f.teamB}<span style="font-size:0.68rem; color:var(--text-muted); font-weight:normal;">${playersB}</span></span>
+            </div>
+          </div>
+          <div style="text-align:right; min-width:65px;">
+            <div style="font-weight:bold; font-size:0.95rem; color:var(--primary);">${scoreDisplay}</div>
+            <span style="font-size:0.6rem; font-weight:bold; text-transform:uppercase; color:var(--text-muted);">${matchStatus.replace('_', ' ')}</span>
+          </div>
+        `;
+
+        if (matchStatus === 'IN_PROGRESS') { liveContainer.appendChild(card); counts.live++; }
+        else if (matchStatus === 'COMPLETED') { compContainer.appendChild(card); counts.comp++; }
+        else { nextContainer.appendChild(card); counts.next++; }
+      });
+
+      const emptyMsg = (txt) => `<div style="font-size:0.75rem; color:var(--text-muted); padding:0.25rem;">${txt}</div>`;
+      if (counts.live === 0) liveContainer.innerHTML = emptyMsg("No live matches right now.");
+      if (counts.next === 0) nextContainer.innerHTML = emptyMsg("No upcoming matches.");
+      if (counts.comp === 0) compContainer.innerHTML = emptyMsg("No completed matches yet.");
+    }
+
+    function renderScoringPanel() {
+      if (userRole !== 'admin' && userRole !== 'scorer') return;
+
+      const liveContainer = document.getElementById('live-scoring-container');
+      const compContainer = document.getElementById('completed-scoring-container');
+      const noticeBox = document.getElementById('scoring-notice-box');
+      const selectedCourt = document.getElementById('scoring-court-filter').value;
+
+      liveContainer.innerHTML = '';
+      compContainer.innerHTML = '';
+      noticeBox.innerHTML = '';
+
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      const tourneyStatus = tourney.status || 'UPCOMING';
+      const isTournamentLive = tourneyStatus === 'LIVE';
+
+      if (!isTournamentLive) {
+        noticeBox.innerHTML = `
+          <div class="scoring-notice">
+            ⚠️ Scoring is locked! Tournament status is currently <strong>${tourneyStatus}</strong>. Switch status to <strong>LIVE</strong> to enable point controls.
+          </div>
+        `;
+      }
+
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+      const teamsObj = (localData.teams || {})[currentTournamentId] || {};
+
+      const playerMap = {};
+      Object.values(teamsObj).forEach(t => { playerMap[t.name] = t.players || ''; });
+
+      let matches = Object.keys(fixturesObj).map(k => ({ id: k, ...fixturesObj[k] }));
+
+      if (selectedCourt !== 'ALL') {
+        matches = matches.filter(m => m.court === selectedCourt);
+      }
+
+      if (matches.length === 0) {
+        liveContainer.innerHTML = '<div style="text-align:center; padding:1.5rem; color:var(--text-muted); grid-column: 1/-1;">No match fixtures found.</div>';
+        return;
+      }
+
+      matches = sortMatchesChronologicallyAndByStage(matches);
+
+      let activeCount = 0;
+      let completedCount = 0;
+
+      matches.forEach(f => {
+        const s = scoresObj[f.id] || {};
+        const status = s.status || 'SCHEDULED';
+        const activeSet = s.activeSet || 's1';
+        const servingTeam = s.servingTeam || 'A';
+        const isMatchInProgress = status === 'IN_PROGRESS';
+        const isCompleted = status === 'COMPLETED';
+
+        const allowScoringControls = isTournamentLive && isMatchInProgress;
+
+        const s1Status = s.s1Status || 'ACTIVE';
+        const s2Status = s.s2Status || 'PENDING';
+        const s3Status = s.s3Status || 'PENDING';
+
+        const card = document.createElement('div');
+        card.className = `score-board-card ${isCompleted ? 'is-completed' : ''}`;
+
+        let scoreControlHtml = '';
+
+        const shuttleHtml = (teamKey) => {
+          const isServing = servingTeam === teamKey;
+          return `<span class="shuttle-badge ${isServing ? '' : 'shuttle-inactive'}"
+                        title="${isServing ? 'Serving / Point Winner' : 'Click to assign service'}"
+                        onclick="setServingTeam('${f.id}', '${teamKey}')">🏸</span>`;
+        };
+
+        if (f.type === 'single') {
+          const scA = parseInt(s.scoreA || 0, 10);
+          const scB = parseInt(s.scoreB || 0, 10);
+          scoreControlHtml = `
+            <div style="display:flex; gap:0.5rem; align-items:stretch; margin:0.2rem 0;">
+              <div class="score-side-box ${scA > scB ? 'is-leading' : ''}">
+                <div class="team-title">
+                  <div>${f.teamA} ${shuttleHtml('A')}</div>
+                  <span style="font-size:0.65rem; color:var(--text-muted); font-weight:normal;">${playerMap[f.teamA] ? `(${playerMap[f.teamA]})` : ''}</span>
+                </div>
+                <div class="big-score-num">${scA}</div>
+                <div class="score-controls">
+                  <button class="btn-score" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', 'scoreA', ${scA - 1}, 'A')">-</button>
+                  <button class="btn-score btn-score-add" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', 'scoreA', ${scA + 1}, 'A')">+1</button>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:800; color:var(--text-muted); font-size:0.8rem;">VS</div>
+
+              <div class="score-side-box ${scB > scA ? 'is-leading' : ''}">
+                <div class="team-title">
+                  <div>${f.teamB} ${shuttleHtml('B')}</div>
+                  <span style="font-size:0.65rem; color:var(--text-muted); font-weight:normal;">${playerMap[f.teamB] ? `(${playerMap[f.teamB]})` : ''}</span>
+                </div>
+                <div class="big-score-num">${scB}</div>
+                <div class="score-controls">
+                  <button class="btn-score" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', 'scoreB', ${scB - 1}, 'B')">-</button>
+                  <button class="btn-score btn-score-add" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', 'scoreB', ${scB + 1}, 'B')">+1</button>
+                </div>
+              </div>
+            </div>`;
+        } else {
+          const fieldA = activeSet + 'a';
+          const fieldB = activeSet + 'b';
+          const scA = parseInt(s[fieldA] || 0, 10);
+          const scB = parseInt(s[fieldB] || 0, 10);
+
+          scoreControlHtml = `
+            <div>
+              <div style="display:flex; gap:4px; margin-bottom:8px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn btn-sm ${activeSet==='s1'?'btn-primary':'btn-outline'}" onclick="saveScore('${f.id}', 'activeSet', 's1')">
+                  Set 1 (${s.s1a||0}-${s.s1b||0}) <span class="set-status-badge set-status-${s1Status}">${s1Status}</span>
+                </button>
+                <button class="btn btn-sm ${activeSet==='s2'?'btn-primary':'btn-outline'}" onclick="saveScore('${f.id}', 'activeSet', 's2')">
+                  Set 2 (${s.s2a||0}-${s.s2b||0}) <span class="set-status-badge set-status-${s2Status}">${s2Status}</span>
+                </button>
+                <button class="btn btn-sm ${activeSet==='s3'?'btn-primary':'btn-outline'}" onclick="saveScore('${f.id}', 'activeSet', 's3')">
+                  Set 3 (${s.s3a||0}-${s.s3b||0}) <span class="set-status-badge set-status-${s3Status}">${s3Status}</span>
+                </button>
+              </div>
+
+              <div style="display:flex; gap:4px; justify-content:center; margin-bottom:8px;">
+                <button class="btn btn-warning btn-sm" ${!allowScoringControls ? 'disabled' : ''} onclick="updateSpecificSetStatus('${f.id}', '${activeSet}', 'ACTIVE')">⚡ Mark ${activeSet.toUpperCase()} Active</button>
+                <button class="btn btn-accent btn-sm" ${!allowScoringControls ? 'disabled' : ''} onclick="updateSpecificSetStatus('${f.id}', '${activeSet}', 'COMPLETED')">✅ Complete ${activeSet.toUpperCase()}</button>
+              </div>
+
+              <div style="display:flex; gap:0.5rem; align-items:stretch;">
+                <div class="score-side-box ${scA > scB ? 'is-leading' : ''}">
+                  <div class="team-title">${f.teamA} ${shuttleHtml('A')}</div>
+                  <div class="big-score-num">${scA}</div>
+                  <div class="score-controls">
+                    <button class="btn-score" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', '${fieldA}', ${scA - 1}, 'A')">-</button>
+                    <button class="btn-score btn-score-add" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', '${fieldA}', ${scA + 1}, 'A')">+1</button>
+                  </div>
+                </div>
+
+                <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; font-weight:800; color:var(--text-muted); font-size:0.75rem;">${activeSet.toUpperCase()}</div>
+
+                <div class="score-side-box ${scB > scA ? 'is-leading' : ''}">
+                  <div class="team-title">${f.teamB} ${shuttleHtml('B')}</div>
+                  <div class="big-score-num">${scB}</div>
+                  <div class="score-controls">
+                    <button class="btn-score" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', '${fieldB}', ${scB - 1}, 'B')">-</button>
+                    <button class="btn-score btn-score-add" ${!allowScoringControls ? 'disabled' : ''} onclick="stepScore('${f.id}', '${fieldB}', ${scB + 1}, 'B')">+1</button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }
+
         card.innerHTML = `
           <div class="score-board-header">
             <div>
               <span class="tag ${getGroupBadgeClass(f.group)}">[${f.id}] ${f.stage}</span>
               <span style="font-size:0.75rem; font-weight:700; margin-left:4px;" class="court-badge ${getCourtBadgeClass(f.court)}">${f.court || 'Court 1'}</span>
-              <span style="font-size:0.68rem; color:var(--text-muted); margin-left:6px;">${f.formatRule || ''} • ${f.durationMins || 10}m</span>
+              <span style="display:block; font-size:0.65rem; color:var(--text-muted); margin-top:2px;">${f.formatRule || ''} • ${f.durationMins || 10} mins</span>
             </div>
-<!-- ... existing code ... -->
+            <div style="display:flex; gap:4px; align-items:center;">
+              ${status !== 'IN_PROGRESS' ? `<button class="btn btn-accent btn-sm" ${!isTournamentLive ? 'disabled' : ''} onclick="saveScore('${f.id}', 'status', 'IN_PROGRESS')">▶️ Start Match</button>` : ''}
+              ${status === 'IN_PROGRESS' ? `<button class="btn btn-danger btn-sm" ${!isTournamentLive ? 'disabled' : ''} onclick="saveScore('${f.id}', 'status', 'COMPLETED')">🏁 Complete</button>` : ''}
+              ${status !== 'SCHEDULED' ? `<button class="btn btn-outline btn-sm" ${!isTournamentLive ? 'disabled' : ''} onclick="saveScore('${f.id}', 'status', 'SCHEDULED')">⏳ Schedule</button>` : ''}
+            </div>
+          </div>
+          ${scoreControlHtml}
+        `;
+
+        if (isCompleted) {
+          compContainer.appendChild(card);
+          completedCount++;
+        } else {
+          liveContainer.appendChild(card);
+          activeCount++;
+        }
+      });
+
+      if (activeCount === 0) {
+        liveContainer.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted); padding:0.5rem; grid-column: 1/-1;">No active or upcoming matches in progress.</div>';
+      }
+      if (completedCount === 0) {
+        compContainer.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted); padding:0.5rem; grid-column: 1/-1;">No completed matches shifted here yet.</div>';
+      }
+    }
+
+    function setServingTeam(matchId, teamKey) {
+      if (!verifyPermission('scorer')) return;
+      db.ref(`scores/${currentTournamentId}/${matchId}/servingTeam`).set(teamKey);
+    }
+
+    function updateSpecificSetStatus(matchId, setKey, newStatus) {
+      if (!verifyPermission('scorer')) return;
+
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      if (tourney.status !== 'LIVE') return alert("Scoring is only enabled when tournament status is LIVE.");
+
+      const statusField = setKey + 'Status';
+      const updates = {};
+      updates[`scores/${currentTournamentId}/${matchId}/${statusField}`] = newStatus;
+
+      if (newStatus === 'COMPLETED') {
+        if (setKey === 's1') {
+          updates[`scores/${currentTournamentId}/${matchId}/activeSet`] = 's2';
+          updates[`scores/${currentTournamentId}/${matchId}/s2Status`] = 'ACTIVE';
+        } else if (setKey === 's2') {
+          updates[`scores/${currentTournamentId}/${matchId}/activeSet`] = 's3';
+          updates[`scores/${currentTournamentId}/${matchId}/s3Status`] = 'ACTIVE';
+        }
+      } else if (newStatus === 'ACTIVE') {
+        updates[`scores/${currentTournamentId}/${matchId}/activeSet`] = setKey;
+      }
+
+      db.ref().update(updates);
+    }
+
+    function stepScore(matchId, field, val, pointWinnerTeamKey) {
+      if (val < 0) val = 0;
+      if (pointWinnerTeamKey) {
+        db.ref(`scores/${currentTournamentId}/${matchId}/servingTeam`).set(pointWinnerTeamKey);
+      }
+      saveScore(matchId, field, val);
+    }
+
+    function saveScore(matchId, field, val) {
+      if (!verifyPermission('scorer')) return;
+
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      if (tourney.status !== 'LIVE') return alert("Scoring is only enabled when tournament status is LIVE.");
+
+      db.ref(`scores/${currentTournamentId}/${matchId}/${field}`).set(val).then(() => {
+        if (field === 'status' && val === 'COMPLETED') {
+          autoPropagateKnockoutWinners(matchId);
+          if (matchId === 'FINAL') {
+            triggerFinalCelebration();
+          }
+        }
+      });
+    }
+
+    function autoPropagateKnockoutWinners(matchId) {
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+      const completedFixture = fixturesObj[matchId];
+      const matchScore = scoresObj[matchId];
+
+      if (!completedFixture || !matchScore) return;
+
+      let winner = null;
+      if (completedFixture.type === 'single') {
+        const scA = parseInt(matchScore.scoreA || 0, 10);
+        const scB = parseInt(matchScore.scoreB || 0, 10);
+        if (scA > scB) winner = completedFixture.teamA;
+        else if (scB > scA) winner = completedFixture.teamB;
+      } else {
+        let setsA = 0, setsB = 0;
+        if (parseInt(matchScore.s1a||0) > parseInt(matchScore.s1b||0)) setsA++; else if (parseInt(matchScore.s1b||0) > parseInt(matchScore.s1a||0)) setsB++;
+        if (parseInt(matchScore.s2a||0) > parseInt(matchScore.s2b||0)) setsA++; else if (parseInt(matchScore.s2a||0) < parseInt(matchScore.s2b||0)) setsB++;
+        if (parseInt(matchScore.s3a||0) > parseInt(matchScore.s3b||0)) setsA++; else if (parseInt(matchScore.s3a||0) < parseInt(matchScore.s3b||0)) setsB++;
+        if (setsA > setsB) winner = completedFixture.teamA;
+        else if (setsB > setsA) winner = completedFixture.teamB;
+      }
+
+      if (!winner) return;
+
+      const updates = {};
+      if (matchId === 'QF1') updates[`fixtures/${currentTournamentId}/SF1/teamA`] = winner;
+      if (matchId === 'QF2') updates[`fixtures/${currentTournamentId}/SF1/teamB`] = winner;
+      if (matchId === 'QF3') updates[`fixtures/${currentTournamentId}/SF2/teamA`] = winner;
+      if (matchId === 'QF4') updates[`fixtures/${currentTournamentId}/SF2/teamB`] = winner;
+      if (matchId === 'SF1') updates[`fixtures/${currentTournamentId}/FINAL/teamA`] = winner;
+      if (matchId === 'SF2') updates[`fixtures/${currentTournamentId}/FINAL/teamB`] = winner;
+
+      if (Object.keys(updates).length > 0) {
+        db.ref().update(updates);
+      }
+    }
+
+    function triggerFinalCelebration() {
+      const championNameEl = document.getElementById('top-champion-name');
+      const championPlayersEl = document.getElementById('top-champion-players');
+
+      const name = championNameEl.innerText;
+      const players = championPlayersEl.innerText;
+
+      document.getElementById('winnerName').innerText = name;
+      document.getElementById('winnerPlayers').innerText = players;
+      document.getElementById('winnerModal').style.display = 'flex';
+
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
+    function closeWinnerModal() {
+      document.getElementById('winnerModal').style.display = 'none';
+    }
+
+    function addSingleTeam() {
+      if (!verifyPermission('admin')) return;
+      const name = document.getElementById('single-team-name').value.trim();
+      const players = document.getElementById('single-team-players').value.trim();
+      let group = document.getElementById('single-team-group').value.trim().toUpperCase();
+
+      if (!name) return alert("Please enter a team name.");
+      if (!group) group = "A";
+
+      const teamId = "t_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+
+      db.ref(`teams/${currentTournamentId}/${teamId}`).set({ name, players, group })
+        .then(() => {
+          document.getElementById('single-team-name').value = '';
+          document.getElementById('single-team-players').value = '';
+          document.getElementById('single-team-group').value = '';
+        })
+        .catch(err => alert("Error adding team: " + err.message));
+    }
+
+    function batchAddTeamsText() {
+      if (!verifyPermission('admin')) return;
+      const text = document.getElementById('batch-teams-input').value.trim();
+      if (!text) return alert("Please enter team lines.");
+
+      const lines = text.split('\n');
+      const updates = {};
+
+      lines.forEach((line) => {
+        if (!line.trim()) return;
+        const parts = line.split('|').map(s => s.trim());
+        const name = parts[0];
+        const players = parts[1] || '';
+        const group = (parts[2] || 'A').toUpperCase();
+
+        if (name) {
+          const teamId = "t_" + Date.now() + "_" + Math.floor(Math.random()*10000);
+          updates[`teams/${currentTournamentId}/${teamId}`] = { name, players, group };
+        }
+      });
+
+      db.ref().update(updates)
+        .then(() => {
+          document.getElementById('batch-teams-input').value = '';
+          alert("Teams added successfully!");
+        })
+        .catch(err => alert("Error adding batch teams: " + err.message));
+    }
+
+    function processExcelUpload() {
+      if (!verifyPermission('admin')) return;
+      const fileInput = document.getElementById('excel-file-input');
+      const file = fileInput.files[0];
+      if (!file) return alert("Please select an Excel or CSV file to upload.");
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheet];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
+
+          if (!rows || rows.length === 0) return alert("The selected spreadsheet contains no data rows.");
+
+          const updates = {};
+          let count = 0;
+
+          rows.forEach((row) => {
+            const nameKey = Object.keys(row).find(k => k.toLowerCase().includes('team'));
+            const playersKey = Object.keys(row).find(k => k.toLowerCase().includes('player'));
+            const groupKey = Object.keys(row).find(k => k.toLowerCase().includes('group'));
+
+            const name = nameKey ? String(row[nameKey]).trim() : '';
+            const players = playersKey ? String(row[playersKey]).trim() : '';
+            const group = groupKey ? String(row[groupKey]).trim().toUpperCase() : 'A';
+
+            if (name) {
+              count++;
+              const teamId = "t_" + Date.now() + "_" + count + "_" + Math.floor(Math.random()*1000);
+              updates[`teams/${currentTournamentId}/${teamId}`] = { name, players, group: group || 'A' };
+            }
+          });
+
+          if (Object.keys(updates).length > 0) {
+            db.ref().update(updates).then(() => {
+              alert(`Successfully imported ${count} teams from spreadsheet!`);
+              fileInput.value = '';
+            });
+          } else {
+            alert("No valid team data found. Please check column headers (Team Name, Players, Group).");
+          }
+        } catch (err) {
+          alert("Error processing Excel file: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function downloadExcelTemplate() {
+      const templateData = [
+        { "Team Name": "Smashers United", "Players": "Alex Johnson & Bob Smith", "Group": "A" },
+        { "Team Name": "Shuttle Masters", "Players": "Charlie Brown & Dan White", "Group": "A" },
+        { "Team Name": "Net Rippers", "Players": "Ethan Hunt & Frank Castle", "Group": "B" },
+        { "Team Name": "Court Kings", "Players": "George Clark & Harry Potter", "Group": "B" }
+      ];
+
+      const worksheet = XLSX.utils.json_to_sheet(templateData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Teams");
+      XLSX.writeFile(workbook, "EBC_Team_Import_Template.xlsx");
+    }
+
+    function renderManageTeamsList() {
+      const listContainer = document.getElementById('manage-teams-list');
+      const countEl = document.getElementById('team-count');
+      if (!listContainer || !countEl) return;
+
+      listContainer.innerHTML = '';
+      const teamsObj = (localData.teams || {})[currentTournamentId] || {};
+      const teams = Object.keys(teamsObj).map(k => ({ id: k, ...teamsObj[k] }));
+
+      countEl.innerText = teams.length;
+
+      if (teams.length === 0) {
+        listContainer.innerHTML = '<div style="font-size:0.75rem; color:var(--text-muted); padding:0.5rem; text-align:center;">No registered teams yet.</div>';
+        return;
+      }
+
+      teams.sort((a,b) => (a.group||'').localeCompare(b.group||'') || (a.name||'').localeCompare(b.name||''));
+
+      teams.forEach(t => {
+        const item = document.createElement('div');
+        item.className = 'team-manage-item';
+        item.innerHTML = `
+          <div>
+            <strong>[Group ${t.group || 'A'}] ${t.name}</strong>
+            <span style="display:block; color:var(--text-muted); font-size:0.7rem;">${t.players || 'No player details'}</span>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="removeSingleTeam('${t.id}')">✕</button>
+        `;
+        listContainer.appendChild(item);
+      });
+    }
+
+    function removeSingleTeam(teamId) {
+      if (!verifyPermission('admin')) return;
+      db.ref(`teams/${currentTournamentId}/${teamId}`).remove();
+    }
+
+    function removeAllTeams() {
+      if (!verifyPermission('admin')) return;
+      if (!confirm("Are you sure you want to remove ALL registered teams for this tournament?")) return;
+      db.ref(`teams/${currentTournamentId}`).remove();
+    }
+
+    function parseStartTime(timeStr) {
+      if (!timeStr) timeStr = "07:00 PM";
+      const parts = timeStr.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+      if (!parts) return new Date(2026, 0, 1, 9, 0);
+
+      let hours = parseInt(parts[1], 10);
+      let minutes = parseInt(parts[2], 10);
+      const ampm = parts[3] ? parts[3].toUpperCase() : null;
+
+      if (ampm === "PM" && hours < 12) hours += 12;
+      if (ampm === "AM" && hours === 12) hours = 0;
+
+      return new Date(2026, 0, 1, hours, minutes);
+    }
+
+    function formatTimeString(dateObj) {
+      let hours = dateObj.getHours();
+      let minutes = dateObj.getMinutes();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const minStr = minutes < 10 ? '0' + minutes : minutes;
+      return `${hours}:${minStr} ${ampm}`;
+    }
+
+    function generateRoundRobinPairs(teamList) {
+      const teams = [...teamList];
+      if (teams.length % 2 !== 0) {
+        teams.push(null);
+      }
+
+      const n = teams.length;
+      const rounds = n - 1;
+      const half = n / 2;
+      const roundRobinMatches = [];
+
+      let list = [...teams];
+
+      for (let r = 0; r < rounds; r++) {
+        for (let i = 0; i < half; i++) {
+          const teamA = list[i];
+          const teamB = list[n - 1 - i];
+          if (teamA !== null && teamB !== null) {
+            roundRobinMatches.push({ teamA, teamB, round: r + 1 });
+          }
+        }
+        list = [list[0], list[n - 1], ...list.slice(1, n - 1)];
+      }
+
+      return roundRobinMatches;
+    }
+
+    function autoGenerateFixtures() {
+      if (!verifyPermission('admin')) return;
+
       const tourney = (localData.tournaments || {})[currentTournamentId] || {};
       const formatType = tourney.formatType || 'GROUP_KO';
       const koStartSetting = tourney.koStart || 'AUTO';
       const groupRule = getStageFormatRule(tourney, 'GRP');
-      const l2Rule = getStageFormatRule(tourney, 'L2');
-      const qfRule = getStageFormatRule(tourney, 'QF');
-      const sfRule = getStageFormatRule(tourney, 'SF');
-      const finalRule = getStageFormatRule(tourney, 'FINAL');
       const isSingleSetGroup = isSingleSetRule(groupRule);
+      const groupDurationMins = getMatchDurationMinutes(groupRule);
 
       const courts = (tourney.courts || "Court 1, Court 2, Court 3, Court 4").split(',').map(c => c.trim()).filter(c => c.length > 0);
       const startTimeStr = document.getElementById('gen-time').value.trim();
@@ -384,7 +2664,6 @@
       if (formatType === 'PURE_KO') {
         generatePureKnockoutFixtures(teams, courts, baseDate, tourney, fixturesPayload, scoresPayload);
       } else {
-        // Group Stage / Round Robin Fixture Generation
         const groupMap = {};
         teams.forEach(t => {
           const g = t.group || 'A';
@@ -392,7 +2671,6 @@
           groupMap[g].push(t.name);
         });
 
-        // Generate round robin pairings per group
         const rawGroupMatches = [];
         Object.keys(groupMap).sort().forEach(gKey => {
           const gTeams = groupMap[gKey];
@@ -402,7 +2680,6 @@
           });
         });
 
-        // Interleave matches across groups & rounds to prevent overlap & team back-to-back conflicts
         const groupedByRound = {};
         rawGroupMatches.forEach(m => {
           if (!groupedByRound[m.round]) groupedByRound[m.round] = [];
@@ -418,17 +2695,13 @@
           orderedMatches.push(...roundMatches);
         }
 
-        // Schedule matches across available courts using each match's duration (10m default, 15m for 3 sets of 15 pts)
         let matchCounter = 1;
         let currentSlotTime = new Date(baseDate.getTime());
         let courtIndex = 0;
-        let slotDurationMins = getMatchDurationMinutes(groupRule);
 
         orderedMatches.forEach(m => {
           const matchId = `M${matchCounter}`;
           const scheduledTimeStr = formatTimeString(currentSlotTime);
-          const mDur = getMatchDurationMinutes(groupRule);
-          slotDurationMins = Math.max(slotDurationMins, mDur);
 
           fixturesPayload[matchId] = {
             id: matchId,
@@ -441,7 +2714,7 @@
             scheduledTimestamp: currentSlotTime.getTime(),
             type: isSingleSetGroup ? 'single' : 'sets',
             formatRule: groupRule,
-            durationMins: mDur,
+            durationMins: groupDurationMins,
             matchOrder: matchCounter
           };
 
@@ -451,75 +2724,31 @@
           courtIndex++;
           if (courtIndex >= courts.length) {
             courtIndex = 0;
-            currentSlotTime = new Date(currentSlotTime.getTime() + slotDurationMins * 60000);
-            slotDurationMins = 10;
+            currentSlotTime = new Date(currentSlotTime.getTime() + groupDurationMins * 60000);
           }
         });
 
-        // Generate Level 2 Groups or Knockout Shell Structure if GROUP_KO format is selected
         if (formatType === 'GROUP_KO') {
+          let koStage = koStartSetting;
           const numGroups = Object.keys(groupMap).length;
           const totalTeams = teams.length;
 
+          if (koStage === 'AUTO') {
+            if (numGroups === 6) koStage = 'L2_GROUPS';
+            else if (numGroups >= 4 || totalTeams >= 8) koStage = 'QF';
+            else if (numGroups >= 2 || totalTeams >= 4) koStage = 'SF';
+            else koStage = 'FINAL';
+          }
+
           if (courtIndex !== 0) {
-            currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000);
+            currentSlotTime = new Date(currentSlotTime.getTime() + groupDurationMins * 60000);
             courtIndex = 0;
           }
 
-          if (numGroups === 6) {
-            // Level 2 Group Stage: 1st team from each of 6 groups -> 2 groups of 3 (L2-A and L2-B)
-            const l2Single = isSingleSetRule(l2Rule);
-            const l2Dur = getMatchDurationMinutes(l2Rule);
-            const l2GroupA = ['Winner GRP A', 'Winner GRP C', 'Winner GRP E'];
-            const l2GroupB = ['Winner GRP B', 'Winner GRP D', 'Winner GRP F'];
-            const l2Pairs = [
-              ...generateRoundRobinPairs(l2GroupA).map(p => ({ group: 'L2-A', stage: 'Level 2 Group A', ...p })),
-              ...generateRoundRobinPairs(l2GroupB).map(p => ({ group: 'L2-B', stage: 'Level 2 Group B', ...p }))
-            ];
-
-            let l2Idx = 1;
-            l2Pairs.forEach(p => {
-              const l2Id = `L2M${l2Idx++}`;
-              fixturesPayload[l2Id] = {
-                id: l2Id,
-                stage: p.stage,
-                group: p.group,
-                teamA: p.teamA,
-                teamB: p.teamB,
-                court: courts[courtIndex],
-                time: formatTimeString(currentSlotTime),
-                scheduledTimestamp: currentSlotTime.getTime(),
-                type: l2Single ? 'single' : 'sets',
-                formatRule: l2Rule,
-                durationMins: l2Dur,
-                matchOrder: 50 + l2Idx
-              };
-              scoresPayload[l2Id] = createScoreItem(l2Single);
-              courtIndex++;
-              if (courtIndex >= courts.length) {
-                courtIndex = 0;
-                currentSlotTime = new Date(currentSlotTime.getTime() + l2Dur * 60000);
-              }
-            });
-
-            if (courtIndex !== 0) {
-              currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000);
-              courtIndex = 0;
-            }
-            generateKnockoutStructure('SF_FROM_L2', courts, currentSlotTime, tourney, fixturesPayload, scoresPayload);
-          } else {
-            let koStage = koStartSetting;
-            if (koStage === 'AUTO') {
-              if (numGroups > 4 || numGroups === 4 || totalTeams >= 8) koStage = 'QF';
-              else if (numGroups >= 2 || totalTeams >= 4) koStage = 'SF';
-              else koStage = 'FINAL';
-            }
-            generateKnockoutStructure(koStage, courts, currentSlotTime, tourney, fixturesPayload, scoresPayload);
-          }
+          generateKnockoutStructure(koStage, courts, currentSlotTime, tourney, fixturesPayload, scoresPayload);
         }
       }
 
-      // Save generated fixtures and reset scores in Firebase
       Promise.all([
         db.ref(`fixtures/${currentTournamentId}`).set(fixturesPayload),
         db.ref(`scores/${currentTournamentId}`).set(scoresPayload)
@@ -537,7 +2766,6 @@
       let currentSlotTime = new Date(baseDate.getTime());
       generateKnockoutStructure(stage, courts, currentSlotTime, tourney, fixturesPayload, scoresPayload);
 
-      // Assign known teams to first stage fixtures
       const teamNames = teams.map(t => t.name);
       if (stage === 'QF') {
         ['QF1', 'QF2', 'QF3', 'QF4'].forEach((qfId, idx) => {
@@ -566,6 +2794,7 @@
       let courtIndex = 0;
       let orderCounter = 100;
 
+      const l2Rule = getStageFormatRule(tourney, 'L2');
       const qfRule = getStageFormatRule(tourney, 'QF');
       const sfRule = getStageFormatRule(tourney, 'SF');
       const finalRule = getStageFormatRule(tourney, 'FINAL');
@@ -583,62 +2812,88 @@
         }
       };
 
-      const addKOFixture = (id, stageLabel, teamA, teamB, ruleStr) => {
+      const addMatch = (id, stageLabel, groupVal, teamA, teamB, ruleStr) => {
+        const isSingle = isSingleSetRule(ruleStr);
+        const durMins = getMatchDurationMinutes(ruleStr);
         const timeStr = formatTimeString(currentSlotTime);
-        const mDur = getMatchDurationMinutes(ruleStr);
+
         fixturesPayload[id] = {
           id: id,
           stage: stageLabel,
-          group: 'KO',
+          group: groupVal,
           teamA: teamA,
           teamB: teamB,
           court: courts[courtIndex],
           time: timeStr,
           scheduledTimestamp: currentSlotTime.getTime(),
-          type: isSingleSetRule(ruleStr) ? 'single' : 'sets',
+          type: isSingle ? 'single' : 'sets',
           formatRule: ruleStr,
-          durationMins: mDur,
+          durationMins: durMins,
           matchOrder: orderCounter++
         };
-        scoresPayload[id] = createScoreItem(isSingleSetRule(ruleStr));
+        scoresPayload[id] = createScoreItem(isSingle);
 
         courtIndex++;
         if (courtIndex >= courts.length) {
           courtIndex = 0;
-          currentSlotTime = new Date(currentSlotTime.getTime() + mDur * 60000);
+          currentSlotTime = new Date(currentSlotTime.getTime() + durMins * 60000);
         }
       };
 
-      if (startStage === 'QF') {
-        addKOFixture('QF1', 'Quarter Finals', 'Winner GRP A', 'Winner GRP B', qfRule);
-        addKOFixture('QF2', 'Quarter Finals', 'Winner GRP C', 'Winner GRP D', qfRule);
-        addKOFixture('QF3', 'Quarter Finals', 'Winner GRP E', 'Winner GRP F', qfRule);
-        addKOFixture('QF4', 'Quarter Finals', 'Winner GRP G', 'Winner GRP H', qfRule);
+      if (startStage === 'L2_GROUPS') {
+        addMatch('L2_A1', 'Level 2 Group A', 'L2-A', 'Winner GRP A', 'Winner GRP C', l2Rule);
+        addMatch('L2_B1', 'Level 2 Group B', 'L2-B', 'Winner GRP B', 'Winner GRP D', l2Rule);
+        addMatch('L2_A2', 'Level 2 Group A', 'L2-A', 'Winner GRP A', 'Winner GRP E', l2Rule);
+        addMatch('L2_B2', 'Level 2 Group B', 'L2-B', 'Winner GRP B', 'Winner GRP F', l2Rule);
+        addMatch('L2_A3', 'Level 2 Group A', 'L2-A', 'Winner GRP C', 'Winner GRP E', l2Rule);
+        addMatch('L2_B3', 'Level 2 Group B', 'L2-B', 'Winner GRP D', 'Winner GRP F', l2Rule);
 
-        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
-        
-        addKOFixture('SF1', 'Semi Finals', 'Winner QF1', 'Winner QF2', sfRule);
-        addKOFixture('SF2', 'Semi Finals', 'Winner QF3', 'Winner QF4', sfRule);
+        if (courtIndex !== 0) {
+          currentSlotTime = new Date(currentSlotTime.getTime() + getMatchDurationMinutes(l2Rule) * 60000);
+          courtIndex = 0;
+        }
 
-        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
+        addMatch('SF1', 'Semi Finals', 'KO', 'Winner L2-A (#1)', 'Runner-Up L2-B (#2)', sfRule);
+        addMatch('SF2', 'Semi Finals', 'KO', 'Winner L2-B (#1)', 'Runner-Up L2-A (#2)', sfRule);
 
-        addKOFixture('FINAL', 'Finals', 'Winner SF1', 'Winner SF2', finalRule);
-      } else if (startStage === 'SF_FROM_L2') {
-        addKOFixture('SF1', 'Semi Finals', 'Winner L2-A (#1)', 'Runner-Up L2-B (#2)', sfRule);
-        addKOFixture('SF2', 'Semi Finals', 'Winner L2-B (#1)', 'Runner-Up L2-A (#2)', sfRule);
+        if (courtIndex !== 0) {
+          currentSlotTime = new Date(currentSlotTime.getTime() + getMatchDurationMinutes(sfRule) * 60000);
+          courtIndex = 0;
+        }
 
-        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
+        addMatch('FINAL', 'Finals', 'KO', 'Winner SF1', 'Winner SF2', finalRule);
+      } else if (startStage === 'QF') {
+        addMatch('QF1', 'Quarter Finals', 'KO', 'Winner GRP A', 'Winner GRP C', qfRule);
+        addMatch('QF2', 'Quarter Finals', 'KO', 'Winner GRP B', 'Winner GRP D', qfRule);
+        addMatch('QF3', 'Quarter Finals', 'KO', 'Winner GRP E', 'Winner GRP G', qfRule);
+        addMatch('QF4', 'Quarter Finals', 'KO', 'Winner GRP F', 'Winner GRP H', qfRule);
 
-        addKOFixture('FINAL', 'Finals', 'Winner SF1', 'Winner SF2', finalRule);
+        if (courtIndex !== 0) {
+          currentSlotTime = new Date(currentSlotTime.getTime() + getMatchDurationMinutes(qfRule) * 60000);
+          courtIndex = 0;
+        }
+
+        addMatch('SF1', 'Semi Finals', 'KO', 'Winner QF1', 'Winner QF2', sfRule);
+        addMatch('SF2', 'Semi Finals', 'KO', 'Winner QF3', 'Winner QF4', sfRule);
+
+        if (courtIndex !== 0) {
+          currentSlotTime = new Date(currentSlotTime.getTime() + getMatchDurationMinutes(sfRule) * 60000);
+          courtIndex = 0;
+        }
+
+        addMatch('FINAL', 'Finals', 'KO', 'Winner SF1', 'Winner SF2', finalRule);
       } else if (startStage === 'SF') {
-        addKOFixture('SF1', 'Semi Finals', 'Winner GRP A', 'Runner-Up GRP B', sfRule);
-        addKOFixture('SF2', 'Semi Finals', 'Winner GRP B', 'Runner-Up GRP A', sfRule);
+        addMatch('SF1', 'Semi Finals', 'KO', 'Winner GRP A', 'Runner-Up GRP B', sfRule);
+        addMatch('SF2', 'Semi Finals', 'KO', 'Winner GRP B', 'Runner-Up GRP A', sfRule);
 
-        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
+        if (courtIndex !== 0) {
+          currentSlotTime = new Date(currentSlotTime.getTime() + getMatchDurationMinutes(sfRule) * 60000);
+          courtIndex = 0;
+        }
 
-        addKOFixture('FINAL', 'Finals', 'Winner SF1', 'Winner SF2', finalRule);
+        addMatch('FINAL', 'Finals', 'KO', 'Winner SF1', 'Winner SF2', finalRule);
       } else {
-        addKOFixture('FINAL', 'Finals', 'Winner GRP A', 'Winner GRP B', finalRule);
+        addMatch('FINAL', 'Finals', 'KO', 'Winner GRP A', 'Winner GRP B', finalRule);
       }
     }
 
@@ -657,112 +2912,57 @@
 
       if (groupKeys.length === 0) return alert("No group standings found to finalize.");
 
-      const updates = {};
-      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
-      const hasL2Fixtures = Object.values(fixturesObj).some(f => String(f.group || '').startsWith('L2-'));
-
-      if (groupKeys.length === 6) {
-        const l2Standings = calculateLevel2Standings();
-        const l2A = l2Standings['L2-A'] || [];
-        const l2B = l2Standings['L2-B'] || [];
-        const l2Complete = l2A.some(t => t.p > 0) && l2B.some(t => t.p > 0);
-
-        if (!hasL2Fixtures || !l2Complete) {
-          const wA = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
-          const wB = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
-          const wC = groups['C'] && groups['C'][0] ? groups['C'][0].name : 'Winner GRP C';
-          const wD = groups['D'] && groups['D'][0] ? groups['D'][0].name : 'Winner GRP D';
-          const wE = groups['E'] && groups['E'][0] ? groups['E'][0].name : 'Winner GRP E';
-          const wF = groups['F'] && groups['F'][0] ? groups['F'][0].name : 'Winner GRP F';
-
-          const l2Rule = getStageFormatRule(tourney, 'L2');
-          const l2Single = isSingleSetRule(l2Rule);
-          const l2Dur = getMatchDurationMinutes(l2Rule);
-          const courts = (tourney.courts || "Court 1, Court 2, Court 3, Court 4").split(',').map(c => c.trim()).filter(c => c.length > 0);
-          const baseDate = parseStartTime(document.getElementById('gen-time') ? document.getElementById('gen-time').value : '09:00 AM');
-
-          const l2GroupAMap = { 'Winner GRP A': wA, 'Winner GRP C': wC, 'Winner GRP E': wE };
-          const l2GroupBMap = { 'Winner GRP B': wB, 'Winner GRP D': wD, 'Winner GRP F': wF };
-          const pairs = [
-            ...generateRoundRobinPairs(Object.keys(l2GroupAMap)).map(p => ({ group: 'L2-A', stage: 'Level 2 Group A', teamA: l2GroupAMap[p.teamA], teamB: l2GroupAMap[p.teamB] })),
-            ...generateRoundRobinPairs(Object.keys(l2GroupBMap)).map(p => ({ group: 'L2-B', stage: 'Level 2 Group B', teamA: l2GroupBMap[p.teamA], teamB: l2GroupBMap[p.teamB] }))
-          ];
-
-          let slotTime = new Date(baseDate.getTime());
-          let cIdx = 0;
-          pairs.forEach((p, idx) => {
-            const id = `L2M${idx + 1}`;
-            updates[`fixtures/${currentTournamentId}/${id}`] = {
-              id, stage: p.stage, group: p.group, teamA: p.teamA, teamB: p.teamB,
-              court: courts[cIdx], time: formatTimeString(slotTime), scheduledTimestamp: slotTime.getTime(),
-              type: l2Single ? 'single' : 'sets', formatRule: l2Rule, durationMins: l2Dur, matchOrder: 50 + idx + 1
-            };
-            updates[`scores/${currentTournamentId}/${id}`] = l2Single
-              ? { scoreA: 0, scoreB: 0, status: 'SCHEDULED', servingTeam: 'A' }
-              : { s1a: 0, s1b: 0, s1Status: 'ACTIVE', s2a: 0, s2b: 0, s2Status: 'PENDING', s3a: 0, s3b: 0, s3Status: 'PENDING', activeSet: 's1', status: 'SCHEDULED', servingTeam: 'A' };
-            cIdx++;
-            if (cIdx >= courts.length) { cIdx = 0; slotTime = new Date(slotTime.getTime() + l2Dur * 60000); }
-          });
-
-          return db.ref().update(updates)
-            .then(() => alert("6 Group Winners qualified! Level 2 Group Stage (L2-A & L2-B, 3 teams each) generated."))
-            .catch(err => alert("Error generating Level 2 groups: " + err.message));
-        }
-
-        const sf1A = l2A[0] ? l2A[0].name : 'Winner L2-A (#1)';
-        const sf1B = l2B[1] ? l2B[1].name : 'Runner-Up L2-B (#2)';
-        const sf2A = l2B[0] ? l2B[0].name : 'Winner L2-B (#1)';
-        const sf2B = l2A[1] ? l2A[1].name : 'Runner-Up L2-A (#2)';
-
-        updates[`fixtures/${currentTournamentId}/SF1/teamA`] = sf1A;
-        updates[`fixtures/${currentTournamentId}/SF1/teamB`] = sf1B;
-        updates[`fixtures/${currentTournamentId}/SF2/teamA`] = sf2A;
-        updates[`fixtures/${currentTournamentId}/SF2/teamB`] = sf2B;
-
-        return db.ref().update(updates)
-          .then(() => alert("Level 2 Group Stage finalized! Top 2 from each group advanced to Semi-Finals."))
-          .catch(err => alert("Error mapping Semi-Finals from Level 2: " + err.message));
-      }
-
       const koStartSetting = tourney.koStart || 'AUTO';
       let koStage = koStartSetting;
 
       if (koStage === 'AUTO') {
-        if (groupKeys.length > 4 || groupKeys.length >= 4) koStage = 'QF';
+        if (groupKeys.length === 6) koStage = 'L2_GROUPS';
+        else if (groupKeys.length >= 4) koStage = 'QF';
         else if (groupKeys.length >= 2) koStage = 'SF';
         else koStage = 'FINAL';
       }
 
-      if (koStage === 'QF') {
-        if (groupKeys.length > 4) {
-          const winners = groupKeys.map((gk, i) => groups[gk] && groups[gk][0] ? groups[gk][0].name : `Winner GRP ${gk}`);
-          updates[`fixtures/${currentTournamentId}/QF1/teamA`] = winners[0] || 'Winner GRP A';
-          updates[`fixtures/${currentTournamentId}/QF1/teamB`] = winners[1] || 'Winner GRP B';
-          updates[`fixtures/${currentTournamentId}/QF2/teamA`] = winners[2] || 'Winner GRP C';
-          updates[`fixtures/${currentTournamentId}/QF2/teamB`] = winners[3] || 'Winner GRP D';
-          updates[`fixtures/${currentTournamentId}/QF3/teamA`] = winners[4] || 'Winner GRP E';
-          updates[`fixtures/${currentTournamentId}/QF3/teamB`] = winners[5] || 'Winner GRP F';
-          updates[`fixtures/${currentTournamentId}/QF4/teamA`] = winners[6] || 'Winner GRP G';
-          updates[`fixtures/${currentTournamentId}/QF4/teamB`] = winners[7] || 'Winner GRP H';
-        } else {
-          const topA = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
-          const topB = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
-          const topC = groups['C'] && groups['C'][0] ? groups['C'][0].name : 'Winner GRP C';
-          const topD = groups['D'] && groups['D'][0] ? groups['D'][0].name : 'Winner GRP D';
-          const topE = groups['E'] && groups['E'][0] ? groups['E'][0].name : 'Winner GRP E';
-          const topF = groups['F'] && groups['F'][0] ? groups['F'][0].name : 'Winner GRP F';
-          const topG = groups['G'] && groups['G'][0] ? groups['G'][0].name : 'Winner GRP G';
-          const topH = groups['H'] && groups['H'][0] ? groups['H'][0].name : 'Winner GRP H';
+      const updates = {};
 
-          updates[`fixtures/${currentTournamentId}/QF1/teamA`] = topA;
-          updates[`fixtures/${currentTournamentId}/QF1/teamB`] = topC;
-          updates[`fixtures/${currentTournamentId}/QF2/teamA`] = topB;
-          updates[`fixtures/${currentTournamentId}/QF2/teamB`] = topD;
-          updates[`fixtures/${currentTournamentId}/QF3/teamA`] = topE;
-          updates[`fixtures/${currentTournamentId}/QF3/teamB`] = topG;
-          updates[`fixtures/${currentTournamentId}/QF4/teamA`] = topF;
-          updates[`fixtures/${currentTournamentId}/QF4/teamB`] = topH;
-        }
+      if (koStage === 'L2_GROUPS') {
+        const wA = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
+        const wB = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
+        const wC = groups['C'] && groups['C'][0] ? groups['C'][0].name : 'Winner GRP C';
+        const wD = groups['D'] && groups['D'][0] ? groups['D'][0].name : 'Winner GRP D';
+        const wE = groups['E'] && groups['E'][0] ? groups['E'][0].name : 'Winner GRP E';
+        const wF = groups['F'] && groups['F'][0] ? groups['F'][0].name : 'Winner GRP F';
+
+        updates[`fixtures/${currentTournamentId}/L2_A1/teamA`] = wA;
+        updates[`fixtures/${currentTournamentId}/L2_A1/teamB`] = wC;
+        updates[`fixtures/${currentTournamentId}/L2_A2/teamA`] = wA;
+        updates[`fixtures/${currentTournamentId}/L2_A2/teamB`] = wE;
+        updates[`fixtures/${currentTournamentId}/L2_A3/teamA`] = wC;
+        updates[`fixtures/${currentTournamentId}/L2_A3/teamB`] = wE;
+
+        updates[`fixtures/${currentTournamentId}/L2_B1/teamA`] = wB;
+        updates[`fixtures/${currentTournamentId}/L2_B1/teamB`] = wD;
+        updates[`fixtures/${currentTournamentId}/L2_B2/teamA`] = wB;
+        updates[`fixtures/${currentTournamentId}/L2_B2/teamB`] = wF;
+        updates[`fixtures/${currentTournamentId}/L2_B3/teamA`] = wD;
+        updates[`fixtures/${currentTournamentId}/L2_B3/teamB`] = wF;
+      } else if (koStage === 'QF') {
+        const topA = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
+        const topB = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
+        const topC = groups['C'] && groups['C'][0] ? groups['C'][0].name : 'Winner GRP C';
+        const topD = groups['D'] && groups['D'][0] ? groups['D'][0].name : 'Winner GRP D';
+        const topE = groups['E'] && groups['E'][0] ? groups['E'][0].name : 'Winner GRP E';
+        const topF = groups['F'] && groups['F'][0] ? groups['F'][0].name : 'Winner GRP F';
+        const topG = groups['G'] && groups['G'][0] ? groups['G'][0].name : 'Winner GRP G';
+        const topH = groups['H'] && groups['H'][0] ? groups['H'][0].name : 'Winner GRP H';
+
+        updates[`fixtures/${currentTournamentId}/QF1/teamA`] = topA;
+        updates[`fixtures/${currentTournamentId}/QF1/teamB`] = topC;
+        updates[`fixtures/${currentTournamentId}/QF2/teamA`] = topB;
+        updates[`fixtures/${currentTournamentId}/QF2/teamB`] = topD;
+        updates[`fixtures/${currentTournamentId}/QF3/teamA`] = topE;
+        updates[`fixtures/${currentTournamentId}/QF3/teamB`] = topG;
+        updates[`fixtures/${currentTournamentId}/QF4/teamA`] = topF;
+        updates[`fixtures/${currentTournamentId}/QF4/teamB`] = topH;
       } else if (koStage === 'SF') {
         const topA1 = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
         const topA2 = groups['A'] && groups['A'][1] ? groups['A'][1].name : 'Runner-Up GRP A';
@@ -782,7 +2982,146 @@
       }
 
       db.ref().update(updates)
-        .then(() => alert(`Group stage finalized! ${koStage} knockout fixtures automatically mapped with top teams.`))
+        .then(() => alert(`Group stage finalized! ${koStage} fixtures automatically mapped with qualifying teams.`))
         .catch(err => alert("Error mapping knockout matches: " + err.message));
     }
-<!-- ... existing code ... -->
+
+    function finalizeLevel2AndMapSemis() {
+      if (!verifyPermission('scorer')) return;
+      const l2Groups = calculateLevel2Standings();
+      const l2A = l2Groups['L2-A'] || [];
+      const l2B = l2Groups['L2-B'] || [];
+
+      if (l2A.length < 2 || l2B.length < 2) {
+        return alert("Need at least 2 ranked teams in both L2-A and L2-B to map Semi-Finals.");
+      }
+
+      const updates = {};
+      updates[`fixtures/${currentTournamentId}/SF1/teamA`] = l2A[0].name;
+      updates[`fixtures/${currentTournamentId}/SF1/teamB`] = l2B[1].name;
+      updates[`fixtures/${currentTournamentId}/SF2/teamA`] = l2B[0].name;
+      updates[`fixtures/${currentTournamentId}/SF2/teamB`] = l2A[1].name;
+
+      db.ref().update(updates)
+        .then(() => alert("Level 2 finalized! Top 2 from L2-A and L2-B mapped to Semi-Finals."))
+        .catch(err => alert("Error mapping Semi-Finals: " + err.message));
+    }
+
+    function clearFixtures() {
+      if (!verifyPermission('admin')) return;
+      if (!confirm("Are you sure you want to clear all fixtures and reset scores?")) return;
+      Promise.all([
+        db.ref(`fixtures/${currentTournamentId}`).remove(),
+        db.ref(`scores/${currentTournamentId}`).remove()
+      ]).then(() => alert("Fixtures cleared successfully!"));
+    }
+
+    function resetCurrentScores() {
+      if (!verifyPermission('admin')) return;
+      if (!confirm("Are you sure you want to reset all score counters for this tournament?")) return;
+
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      const isSingleSetGroup = isSingleSetRule(getStageFormatRule(tourney, 'GRP'));
+      const isSingleSetKO = isSingleSetRule(getStageFormatRule(tourney, 'SF'));
+
+      const scoresPayload = {};
+      Object.keys(fixturesObj).forEach(fId => {
+        const isKO = fixturesObj[fId].group === 'KO';
+        const isSingle = fixturesObj[fId].type !== undefined
+          ? fixturesObj[fId].type === 'single'
+          : (isKO ? isSingleSetKO : isSingleSetGroup);
+
+        if (isSingle) {
+          scoresPayload[fId] = { scoreA: 0, scoreB: 0, status: 'SCHEDULED', servingTeam: 'A' };
+        } else {
+          scoresPayload[fId] = {
+            s1a: 0, s1b: 0, s1Status: 'ACTIVE',
+            s2a: 0, s2b: 0, s2Status: 'PENDING',
+            s3a: 0, s3b: 0, s3Status: 'PENDING',
+            activeSet: 's1', status: 'SCHEDULED', servingTeam: 'A'
+          };
+        }
+      });
+
+      db.ref(`scores/${currentTournamentId}`).set(scoresPayload)
+        .then(() => alert("Scores reset successfully!"))
+        .catch(err => alert("Error resetting scores: " + err.message));
+    }
+
+    function exportDataToPDF() {
+      if (!window.jspdf) return alert("jsPDF library is loading, please try again in a few seconds.");
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      const tourneyName = tourney.name || "EBC Badminton Tournament";
+
+      doc.setFontSize(18);
+      doc.text(tourneyName, 14, 20);
+
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(`Venue: ${tourney.venue || 'TBD'} | Date: ${tourney.date || 'TBD'} | Format: ${tourney.formatType || 'GROUP_KO'}`, 14, 28);
+
+      const groups = calculateGroupStandings();
+      let startY = 36;
+
+      Object.keys(groups).sort().forEach(gKey => {
+        doc.setFontSize(12);
+        doc.setTextColor(0);
+        doc.text(`Group ${gKey} Standings`, 14, startY);
+
+        const tableBody = groups[gKey].map((t, idx) => [
+          `#${idx+1} ${t.name}`, t.p, t.w, t.l, t.pf, t.pa, (t.pf - t.pa), t.pts
+        ]);
+
+        doc.autoTable({
+          startY: startY + 3,
+          head: [['Team Name', 'P', 'W', 'L', '+', '-', '+/-', 'Pts']],
+          body: tableBody,
+          theme: 'striped',
+          styles: { fontSize: 8 }
+        });
+
+        startY = doc.lastAutoTable.finalY + 10;
+      });
+
+      doc.addPage();
+      doc.setFontSize(14);
+      doc.text("Tournament Match Schedule & Results", 14, 20);
+
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+
+      let matchesList = Object.keys(fixturesObj).map(k => ({ id: k, ...fixturesObj[k] }));
+      matchesList = sortMatchesChronologicallyAndByStage(matchesList);
+
+      const fixtureRows = matchesList.map(f => {
+        const s = scoresObj[f.id] || {};
+        let scoreStr = '-';
+        if (f.type === 'single') {
+          scoreStr = (s.scoreA !== undefined && s.scoreB !== undefined) ? `${s.scoreA} - ${s.scoreB}` : '-';
+        } else {
+          const sets = [];
+          if (s.s1a || s.s1b) sets.push(`${s.s1a||0}-${s.s1b||0}`);
+          if (s.s2a || s.s2b) sets.push(`${s.s2a||0}-${s.s2b||0}`);
+          if (s.s3a || s.s3b) sets.push(`${s.s3a||0}-${s.s3b||0}`);
+          scoreStr = sets.length > 0 ? sets.join(', ') : '-';
+        }
+        return [f.id, f.stage, `${f.time} (${f.durationMins || 10}m)`, f.court, `${f.teamA} vs ${f.teamB}`, scoreStr, s.status || 'SCHEDULED'];
+      });
+
+      doc.autoTable({
+        startY: 26,
+        head: [['ID', 'Stage', 'Time', 'Court', 'Matchup', 'Score', 'Status']],
+        body: fixtureRows,
+        theme: 'grid',
+        styles: { fontSize: 8 }
+      });
+
+      doc.save(`${currentTournamentId}_Schedule_And_Standings.pdf`);
+    }
+  </script>
+</body>
+</html>
