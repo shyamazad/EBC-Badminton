@@ -2390,8 +2390,18 @@
       if (tourney.status !== 'LIVE') return alert("Scoring is only enabled when tournament status is LIVE.");
 
       db.ref(`scores/${currentTournamentId}/${matchId}/${field}`).set(val).then(() => {
+        if (field === 'status') {
+          if (!localData.scores) localData.scores = {};
+          if (!localData.scores[currentTournamentId]) localData.scores[currentTournamentId] = {};
+          if (!localData.scores[currentTournamentId][matchId]) localData.scores[currentTournamentId][matchId] = {};
+          localData.scores[currentTournamentId][matchId].status = val;
+          renderScoringPanel();
+        }
+
         if (field === 'status' && val === 'COMPLETED') {
           autoPropagateKnockoutWinners(matchId);
+          alert(`Match ${matchId} completed and moved to the Completed Matches Archive.`);
+          document.getElementById('completed-scoring-container').scrollIntoView({ behavior: 'smooth', block: 'end' });
           if (matchId === 'FINAL') {
             triggerFinalCelebration();
           }
