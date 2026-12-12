@@ -1,1406 +1,788 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EBC Badminton Tournament Manager</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#f0f9ff',
-                            100: '#e0f2fe',
-                            500: '#0284c7',
-                            600: '#0369a1',
-                            700: '#075985',
-                            900: '#0c4a6e',
-                        }
-                    }
+<!-- ... existing code ... -->
+          <div class="form-group">
+            <label>Group Stage Set Rules</label>
+            <select id="fmt-group" class="form-control">
+              <option value="1 Set (21 Pts)" selected>1 Set (21 Points)</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Level 2 Group Stage Set Rules (6 Groups)</label>
+            <select id="fmt-l2" class="form-control">
+              <option value="1 Set (21 Pts)" selected>1 Set (21 Points)</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Quarter-Finals Set Rules (Independent of Knockouts)</label>
+            <select id="fmt-qf" class="form-control">
+              <option value="1 Set (21 Pts)" selected>1 Set (21 Points)</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
+              <option value="Best of 3 (21 Pts)">Best of 3 Sets (21 Points)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Semi-Finals Set Rules</label>
+            <select id="fmt-sf" class="form-control">
+              <option value="Best of 3 (21 Pts)" selected>Best of 3 Sets (21 Points)</option>
+              <option value="1 Set (21 Pts)">1 Set (21 Points)</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Final Set Rules</label>
+            <select id="fmt-final" class="form-control">
+              <option value="Best of 3 (21 Pts)" selected>Best of 3 Sets (21 Points)</option>
+              <option value="1 Set (21 Pts)">1 Set (21 Points)</option>
+              <option value="1 Set (15 Pts)">1 Set (15 Points)</option>
+              <option value="Best of 3 (15 Pts)">Best of 3 Sets (15 Points)</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%; margin-top:0.5rem;" onclick="saveTournamentConfig()">💾 Save Configuration</button>
+<!-- ... existing code ... -->
+    const STAGE_PRIORITY = { 'GRP': 1, 'L2': 2, 'QF': 3, 'SF': 4, 'FINAL': 5 };
+
+    function getStageFormatRule(tourney, stageCat) {
+      const fallbackKO = tourney.rulesKO || 'Best of 3 (21 Pts)';
+      const fallbackGrp = tourney.rulesGroup || '1 Set (21 Pts)';
+      if (stageCat === 'GRP') return tourney.rulesGroup || '1 Set (21 Pts)';
+      if (stageCat === 'L2') return tourney.rulesL2 || fallbackGrp;
+      if (stageCat === 'QF') return tourney.rulesQF || '1 Set (21 Pts)';
+      if (stageCat === 'SF') return tourney.rulesSF || fallbackKO;
+      if (stageCat === 'FINAL') return tourney.rulesFinal || fallbackKO;
+      return fallbackGrp;
+    }
+
+    function getMatchDurationMinutes(ruleStr) {
+      return (ruleStr || '').includes('Best of 3 (15 Pts)') ? 15 : 10;
+    }
+
+    function isSingleSetRule(ruleStr) {
+      return (ruleStr || '').startsWith('1 Set');
+    }
+
+    function getTargetPointsForRule(ruleStr) {
+      return (ruleStr || '').includes('15 Pts') ? 15 : 21;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+<!-- ... existing code ... -->
+    function toggleFormatFields() {
+      const formatType = document.getElementById('t-format-type').value;
+      const koStageSelector = document.getElementById('ko-stage-selector');
+      const groupRules = document.getElementById('fmt-group');
+      const l2Rules = document.getElementById('fmt-l2');
+      const qfRules = document.getElementById('fmt-qf');
+
+      koStageSelector.style.display = (formatType === 'ROUND_ROBIN') ? 'none' : 'block';
+      groupRules.disabled = (formatType === 'PURE_KO');
+      if (l2Rules) l2Rules.disabled = (formatType === 'ROUND_ROBIN');
+      if (qfRules) qfRules.disabled = (formatType === 'ROUND_ROBIN');
+    }
+<!-- ... existing code ... -->
+      if (formatType !== 'PURE_KO') {
+        fmtList.innerHTML += `<li><strong>Group Stage Format:</strong> Matches played as ${groupRuleText} (${getMatchDurationMinutes(groupRuleText)} mins). Winner awards 2 points; Loser 0 points.</li>`;
+        fmtList.innerHTML += `<li><strong>Standings Tie-Breaker:</strong> Group rankings decided by Total Points > Point Difference (+/-) > Points For (+).</li>`;
+      }
+      if (formatType !== 'ROUND_ROBIN') {
+        const l2Text = tourney.rulesL2 || groupRuleText;
+        const qfText = tourney.rulesQF || '1 Set (21 Pts)';
+        const sfText = tourney.rulesSF || koRuleText;
+        const finalText = tourney.rulesFinal || koRuleText;
+        fmtList.innerHTML += `<li><strong>Level 2 Groups (6 Groups):</strong> Top 1 from each group A–F (6 teams) split into 2 groups of 3; played as ${l2Text} (${getMatchDurationMinutes(l2Text)} mins). Top 2 per group advance to SFs.</li>`;
+        fmtList.innerHTML += `<li><strong>Quarter-Finals:</strong> Played as ${qfText} (${getMatchDurationMinutes(qfText)} mins).</li>`;
+        fmtList.innerHTML += `<li><strong>Semi-Finals & Final:</strong> SF played as ${sfText} (${getMatchDurationMinutes(sfText)} mins); Final played as ${finalText} (${getMatchDurationMinutes(finalText)} mins).</li>`;
+      }
+<!-- ... existing code ... -->
+      if (tourney.rulesGroup) document.getElementById('fmt-group').value = tourney.rulesGroup;
+      if (document.getElementById('fmt-l2')) document.getElementById('fmt-l2').value = tourney.rulesL2 || tourney.rulesGroup || '1 Set (21 Pts)';
+      if (document.getElementById('fmt-qf')) document.getElementById('fmt-qf').value = tourney.rulesQF || '1 Set (21 Pts)';
+      if (document.getElementById('fmt-sf')) document.getElementById('fmt-sf').value = tourney.rulesSF || tourney.rulesKO || 'Best of 3 (21 Pts)';
+      if (document.getElementById('fmt-final')) document.getElementById('fmt-final').value = tourney.rulesFinal || tourney.rulesKO || 'Best of 3 (21 Pts)';
+      if (tourney.rulesKO) document.getElementById('fmt-ko').value = tourney.rulesKO;
+      
+      toggleFormatFields();
+    }
+
+    function saveTournamentConfig() {
+      if (!verifyPermission('admin')) return;
+
+      const rawId = document.getElementById('t-id').value.trim();
+      const name = document.getElementById('t-title').value.trim();
+      const date = document.getElementById('t-date').value;
+      const status = document.getElementById('t-status').value;
+      const venue = document.getElementById('t-venue').value.trim();
+      const courts = document.getElementById('t-courts').value.trim();
+      const formatType = document.getElementById('t-format-type').value;
+      const koStart = document.getElementById('t-ko-start').value;
+      const rulesGroup = document.getElementById('fmt-group').value;
+      const rulesL2 = document.getElementById('fmt-l2') ? document.getElementById('fmt-l2').value : rulesGroup;
+      const rulesQF = document.getElementById('fmt-qf') ? document.getElementById('fmt-qf').value : '1 Set (21 Pts)';
+      const rulesSF = document.getElementById('fmt-sf') ? document.getElementById('fmt-sf').value : 'Best of 3 (21 Pts)';
+      const rulesFinal = document.getElementById('fmt-final') ? document.getElementById('fmt-final').value : 'Best of 3 (21 Pts)';
+      const rulesKO = document.getElementById('fmt-ko').value;
+
+      if (!rawId || !name) return alert("Please fill in both Tournament ID and Tournament Name.");
+
+      const id = rawId.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+
+      const tournamentPayload = {
+        name: name,
+        date: date || new Date().toISOString().split('T')[0],
+        status: status,
+        venue: venue || 'TBD',
+        courts: courts || 'Court 1',
+        formatType: formatType,
+        koStart: koStart,
+        rulesGroup: rulesGroup,
+        rulesL2: rulesL2,
+        rulesQF: rulesQF,
+        rulesSF: rulesSF,
+        rulesFinal: rulesFinal,
+        rulesKO: rulesKO
+      };
+<!-- ... existing code ... -->
+    function getStageCategory(stageStr) {
+      if (!stageStr) return 'GRP';
+      const s = stageStr.toUpperCase();
+      if (s.includes('FINAL') && !s.includes('SEMI') && !s.includes('QUARTER') && !s.includes('QF')) return 'FINAL';
+      if (s.includes('SEMI') || s.includes('SF')) return 'SF';
+      if (s.includes('QUARTER') || s.includes('QF')) return 'QF';
+      if (s.includes('L2') || s.includes('LEVEL 2')) return 'L2';
+      return 'GRP';
+    }
+<!-- ... existing code ... -->
+    function calculateGroupStandings() {
+      const teamsObj = (localData.teams || {})[currentTournamentId] || {};
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+
+      const groups = {};
+      Object.values(teamsObj).forEach(t => {
+        if (t && t.group) {
+          if (!groups[t.group]) groups[t.group] = [];
+          groups[t.group].push({ name: t.name, players: t.players || '', p:0, w:0, l:0, pf:0, pa:0, pts:0 });
+        }
+      });
+
+      Object.values(fixturesObj).forEach(f => {
+        if (f && f.type === 'single' && f.group && f.group !== 'KO' && !String(f.group).startsWith('L2-') && groups[f.group]) {
+          const mScore = scoresObj[f.id] || {};
+          const scoreA = parseInt(mScore.scoreA, 10);
+          const scoreB = parseInt(mScore.scoreB, 10);
+
+          if (!isNaN(scoreA) && !isNaN(scoreB) && mScore.status === 'COMPLETED') {
+            const teamA = groups[f.group].find(t => t.name === f.teamA);
+            const teamB = groups[f.group].find(t => t.name === f.teamB);
+
+            if (teamA && teamB) {
+              teamA.p++; teamB.p++;
+              teamA.pf += scoreA; teamA.pa += scoreB;
+              teamB.pf += scoreB; teamB.pa += scoreA;
+
+              if (scoreA > scoreB) { teamA.w++; teamA.pts += 2; teamB.l++; }
+              else if (scoreB > scoreA) { teamB.w++; teamB.pts += 2; teamA.l++; }
+            }
+          }
+        }
+      });
+
+      Object.keys(groups).forEach(gKey => {
+        groups[gKey].sort((a, b) => b.pts - a.pts || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf);
+      });
+
+      return groups;
+    }
+
+    function calculateLevel2Standings() {
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+      const l2Groups = {};
+
+      Object.values(fixturesObj).forEach(f => {
+        if (f && String(f.group || '').startsWith('L2-')) {
+          const gKey = f.group;
+          if (!l2Groups[gKey]) l2Groups[gKey] = {};
+          [f.teamA, f.teamB].forEach(tName => {
+            if (tName && !tName.startsWith('Winner ') && !tName.startsWith('Runner-Up ') && !l2Groups[gKey][tName]) {
+              l2Groups[gKey][tName] = { name: tName, players: '', p:0, w:0, l:0, pf:0, pa:0, pts:0 };
+            }
+          });
+
+          const mScore = scoresObj[f.id] || {};
+          if (mScore.status === 'COMPLETED') {
+            let ptsA = 0, ptsB = 0, setsA = 0, setsB = 0;
+            if (f.type === 'single') {
+              ptsA = parseInt(mScore.scoreA || 0, 10);
+              ptsB = parseInt(mScore.scoreB || 0, 10);
+              if (ptsA > ptsB) setsA = 1;
+              else if (ptsB > ptsA) setsB = 1;
+            } else {
+              const sPairs = [['s1a','s1b'], ['s2a','s2b'], ['s3a','s3b']];
+              sPairs.forEach(([kA, kB]) => {
+                const a = parseInt(mScore[kA] || 0, 10);
+                const b = parseInt(mScore[kB] || 0, 10);
+                if (a > 0 || b > 0) {
+                  ptsA += a; ptsB += b;
+                  if (a > b) setsA++;
+                  else if (b > a) setsB++;
                 }
+              });
             }
-        }
-    </script>
-    <style>
-        /* Custom scrollbar for bracket and tables */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-        .bracket-line {
-            position: relative;
-        }
-        .bracket-line::after {
-            content: '';
-            position: absolute;
-            right: -20px;
-            top: 50%;
-            width: 20px;
-            height: 2px;
-            background-color: #cbd5e1;
-        }
-    </style>
-</head>
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
-    <!-- Header Navigation -->
-    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center space-x-3">
-                    <div class="bg-brand-500 p-2 rounded-lg text-white">
-                        <i class="fa-solid fa-shuttlecock text-xl"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-xl font-bold tracking-tight">EBC Badminton</h1>
-                        <p class="text-xs text-slate-400">Tournament Operations Hub</p>
-                    </div>
-                </div>
-
-                <!-- Navigation Tabs -->
-                <nav class="hidden md:flex space-x-1 bg-slate-800 p-1 rounded-xl">
-                    <button onclick="switchTab('teams')" id="tab-btn-teams" class="nav-tab active-tab px-4 py-2 text-sm font-medium rounded-lg transition-all text-white bg-brand-600">
-                        <i class="fa-solid fa-users mr-2"></i>Teams & Setup
-                    </button>
-                    <button onclick="switchTab('groups')" id="tab-btn-groups" class="nav-tab px-4 py-2 text-sm font-medium rounded-lg transition-all text-slate-300 hover:text-white hover:bg-slate-700">
-                        <i class="fa-solid fa-table-cells mr-2"></i>Group Stage
-                    </button>
-                    <button onclick="switchTab('knockouts')" id="tab-btn-knockouts" class="nav-tab px-4 py-2 text-sm font-medium rounded-lg transition-all text-slate-300 hover:text-white hover:bg-slate-700">
-                        <i class="fa-solid fa-trophy mr-2"></i>Knockouts
-                    </button>
-                    <button onclick="switchTab('matches')" id="tab-btn-matches" class="nav-tab px-4 py-2 text-sm font-medium rounded-lg transition-all text-slate-300 hover:text-white hover:bg-slate-700">
-                        <i class="fa-solid fa-stopwatch mr-2"></i>Live Matches
-                    </button>
-                    <button onclick="switchTab('settings')" id="tab-btn-settings" class="nav-tab px-4 py-2 text-sm font-medium rounded-lg transition-all text-slate-300 hover:text-white hover:bg-slate-700">
-                        <i class="fa-solid fa-gear mr-2"></i>Settings
-                    </button>
-                </nav>
-
-                <!-- Mobile Menu Button -->
-                <div class="md:hidden">
-                    <button onclick="toggleMobileMenu()" class="p-2 text-slate-300 hover:text-white">
-                        <i class="fa-solid fa-bars text-xl"></i>
-                    </button>
-            <!-- Live Match Timer -->
-            <div class="bg-blue-800 px-4 py-2 rounded-lg flex items-center gap-3 border border-blue-600">
-                <div>
-                    <span id="timerStageLabel" class="text-[10px] uppercase tracking-wider text-blue-300 block">Match Timer (10m)</span>
-                    <span id="timerDisplay" class="text-xl font-mono font-bold">10:00</span>
-                </div>
-                <div class="flex gap-1">
-                    <button onclick="toggleTimer()" id="timerBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white text-xs px-2.5 py-1.5 rounded font-medium">Start</button>
-                    <button onclick="resetTimer()" class="bg-slate-600 hover:bg-slate-500 text-white text-xs px-2.5 py-1.5 rounded font-medium">Reset</button>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content Container -->
-    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-        <!-- Notification Toast Box -->
-        <div id="toast-container" class="fixed top-20 right-5 z-50 flex flex-col gap-2"></div>
-
-        <!-- TAB 1: TEAMS & SETUP -->
-        <section id="tab-teams" class="tab-content">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Registration Card -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                    <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                        <i class="fa-solid fa-user-plus text-brand-500"></i> Add New Team / Pair
-                    </h2>
-                    <form id="add-team-form" onsubmit="handleAddTeam(event)" class="space-y-4">
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Team / Player Name</label>
-                            <input type="text" id="team-name" required placeholder="e.g. Apex Smashers (John/Mike)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Assign Initial Group (Optional)</label>
-                            <select id="team-group-select" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
-                                <option value="auto">Auto-Assign during Group Generation</option>
-                            </select>
-                        </div>
-                        <button type="submit" class="w-full bg-brand-600 hover:bg-brand-700 text-white font-medium py-2 px-4 rounded-lg text-sm transition-all shadow-sm">
-                            Add Team
-                        </button>
-                    </form>
-
-                    <div class="mt-8 pt-6 border-t border-slate-200 space-y-4">
-                        <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider">Tournament Config</h3>
-                        <div>
-                            <label class="block text-xs font-medium text-slate-600 mb-1">Number of Groups</label>
-                            <select id="config-num-groups" onchange="updateGroupCountSetting(this.value)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-                                <option value="4">4 Groups (Top 2 advance to QF)</option>
-                                <option value="8" selected>8 Groups (Top 1 team from each group advances to QF)</option>
-                            </select>
-                        </div>
-                        <div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
-                            <i class="fa-solid fa-circle-info mr-1"></i>
-                            <strong>QF Logic Rule:</strong> Setting to <strong>8 Groups</strong> takes <strong>1 team per group</strong> for Quarter Finals (A1 vs B1, C1 vs D1, E1 vs F1, G1 vs H1).
-                        </div>
-                        <button onclick="autoGenerateGroups()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-medium py-2 px-4 rounded-lg text-sm transition-all">
-                            <i class="fa-solid fa-shuffle mr-2"></i> Shuffle & Generate Groups
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Teams List View -->
-                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                    <div class="flex items-center justify-between mb-4">
-                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-list-check text-brand-500"></i> Registered Teams (<span id="team-count">0</span>)
-                        </h2>
-                        <button onclick="clearAllTeams()" class="text-xs text-red-600 hover:text-red-800 font-semibold">
-                            <i class="fa-solid fa-trash mr-1"></i> Clear All Teams
-                        </button>
-                    </div>
-                    <div id="teams-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[500px] overflow-y-auto pr-2">
-                        <!-- Dynamic team cards will appear here -->
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- TAB 2: GROUP STAGE -->
-        <section id="tab-groups" class="tab-content hidden">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-                <div>
-                    <h2 class="text-xl font-bold text-slate-900">Group Stage Standings</h2>
-                    <p class="text-xs text-slate-500">Automatically updated based on group match scores.</p>
-                </div>
-                <div class="flex gap-2">
-                    <button onclick="generateGroupMatches()" class="bg-brand-600 hover:bg-brand-700 text-white font-medium px-4 py-2 rounded-lg text-sm transition-all shadow-sm">
-                        <i class="fa-solid fa-calendar-plus mr-2"></i> Generate Group Fixtures
-                    </button>
-                </div>
-            </div>
-
-            <!-- Standings Container Grid -->
-                <!-- Scoring Rules Summary Badge -->
-                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3.5 mb-6 space-y-3 text-xs text-blue-900">
-                    <div class="font-semibold uppercase tracking-wider text-blue-700">
-                        Per-Stage Sets & Points Configuration (3 Sets × 15 Pts = 15 Min Duration • All Other Formats = 10 Min Duration)
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                        <div>
-                            <label class="block text-[11px] font-semibold text-blue-900 mb-1">Stage 1 Groups</label>
-                            <select id="stage1Format" onchange="syncStageFormatPreview()" class="w-full border border-blue-300 rounded px-2 py-1.5 bg-white text-blue-900 font-medium">
-                                <option value="1x21" selected>1 Set • 21 Pts (10m)</option>
-                                <option value="3x21">Best of 3 • 21 Pts (10m)</option>
-                                <option value="3x15">Best of 3 • 15 Pts (15m)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-blue-900 mb-1">Level 2 Groups</label>
-                            <select id="stage2Format" onchange="syncStageFormatPreview()" class="w-full border border-blue-300 rounded px-2 py-1.5 bg-white text-blue-900 font-medium">
-                                <option value="1x21" selected>1 Set • 21 Pts (10m)</option>
-                                <option value="3x21">Best of 3 • 21 Pts (10m)</option>
-                                <option value="3x15">Best of 3 • 15 Pts (15m)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-blue-900 mb-1">Quarter-Finals</label>
-                            <select id="qfFormat" onchange="syncStageFormatPreview()" class="w-full border border-blue-300 rounded px-2 py-1.5 bg-white text-blue-900 font-medium">
-                                <option value="1x21" selected>1 Set • 21 Pts (10m)</option>
-                                <option value="3x21">Best of 3 • 21 Pts (10m)</option>
-                                <option value="3x15">Best of 3 • 15 Pts (15m)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-blue-900 mb-1">Semi-Finals</label>
-                            <select id="sfFormat" onchange="syncStageFormatPreview()" class="w-full border border-blue-300 rounded px-2 py-1.5 bg-white text-blue-900 font-medium">
-                                <option value="1x21">1 Set • 21 Pts (10m)</option>
-                                <option value="3x21" selected>Best of 3 • 21 Pts (10m)</option>
-                                <option value="3x15">Best of 3 • 15 Pts (15m)</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-[11px] font-semibold text-blue-900 mb-1">Final</label>
-                            <select id="finalFormat" onchange="syncStageFormatPreview()" class="w-full border border-blue-300 rounded px-2 py-1.5 bg-white text-blue-900 font-medium">
-                                <option value="1x21">1 Set • 21 Pts (10m)</option>
-                                <option value="3x21" selected>Best of 3 • 21 Pts (10m)</option>
-                                <option value="3x15">Best of 3 • 15 Pts (15m)</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-        <!-- TAB 2: STAGE 1 GROUPS -->
-        <section id="view-stage1" class="hidden space-y-6">
-            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl border border-slate-200 gap-4">
-                <div>
-                    <h2 class="text-lg font-bold">Stage 1: Group Matches & Standings</h2>
-                    <p id="stage1Subtitle" class="text-xs text-slate-500">Format: 1 Set • 21 Points • Duration: 10 Mins</p>
-                </div>
-                <button onclick="advanceFromStage1()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm shadow-sm">
-                    Complete Stage 1 & Generate Next Stage →
-                </button>
-            </div>
-
-            <div id="stage1Container" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
-        </section>
-
-        <!-- TAB 3: LEVEL 2 GROUP STAGE -->
-        <section id="view-stage2" class="hidden space-y-6">
-            <div class="flex flex-wrap justify-between items-center bg-white p-4 rounded-xl border border-slate-200 gap-4">
-                <div>
-                    <h2 class="text-lg font-bold">Level 2 Group Stage (Super 6)</h2>
-                    <p id="stage2Subtitle" class="text-xs text-slate-500">6 Group Winners split into 2 Super Groups • Top 2 from each advance to Semi-Finals</p>
-                </div>
-                <button onclick="generateSemisFromLevel2()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm shadow-sm">
-                    Generate Semi-Finals (Top 2 per Super Group) →
-                </button>
-            </div>
-
-            <div id="stage2Container" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
-        </section>
-
-        <!-- TAB 4: LIVE MATCHES & TIMERS -->
-        <section id="tab-matches" class="tab-content hidden">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <!-- Active Match Scoring Console -->
-                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                            <i class="fa-solid fa-gamepad text-brand-500"></i> Match Operations & Score Tracker
-                        </h2>
-                        <span id="active-match-stage-badge" class="px-3 py-1 bg-brand-50 text-brand-700 text-xs font-bold rounded-full border border-brand-200">
-                            Select a Match
-                        </span>
-                    </div>
-
-                    <div id="match-scoring-panel" class="hidden">
-                        <!-- Match Header Info -->
-                        <div class="text-center bg-slate-900 text-white p-4 rounded-xl mb-6">
-                            <div class="text-xs uppercase tracking-widest text-slate-400 mb-1" id="scoring-match-title">Quarter Final 1</div>
-                            <div class="text-xs text-amber-400 font-semibold mb-3" id="scoring-format-desc">1 Set of 21 Points | Duration: 10 mins</div>
-                            
-                            <!-- Timer Component -->
-                            <div class="bg-slate-800 p-3 rounded-lg inline-block border border-slate-700">
-                                <div class="text-3xl font-mono font-bold text-emerald-400 tracking-wider mb-2" id="timer-display">10:00</div>
-                                <div class="flex justify-center gap-2">
-                                    <button onclick="startTimer()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1 rounded font-medium">Start</button>
-                                    <button onclick="pauseTimer()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-1 rounded font-medium">Pause</button>
-                                    <button onclick="resetTimer()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs px-3 py-1 rounded font-medium">Reset (10m)</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Interactive Score Board -->
-                        <div class="grid grid-cols-2 gap-4 text-center mb-6">
-                            <!-- Team 1 Control -->
-                            <div class="border-2 border-slate-200 p-4 rounded-xl bg-slate-50">
-                                <h3 id="score-team1-name" class="font-bold text-slate-800 text-base mb-2">Team A</h3>
-                                <div id="score-team1-display" class="text-5xl font-extrabold text-brand-600 my-4">0</div>
-                                <div class="text-xs text-slate-500 mb-3">Sets Won: <span id="sets-team1-display" class="font-bold text-slate-800">0</span></div>
-                                <div class="flex justify-center gap-2">
-                                    <button onclick="adjustScore(1, 1)" class="bg-brand-600 hover:bg-brand-700 text-white font-bold w-12 h-12 rounded-lg text-xl shadow-sm">+1</button>
-                                    <button onclick="adjustScore(1, -1)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold w-12 h-12 rounded-lg text-xl">-1</button>
-                                </div>
-                            </div>
-
-                            <!-- Team 2 Control -->
-                            <div class="border-2 border-slate-200 p-4 rounded-xl bg-slate-50">
-                                <h3 id="score-team2-name" class="font-bold text-slate-800 text-base mb-2">Team B</h3>
-                                <div id="score-team2-display" class="text-5xl font-extrabold text-brand-600 my-4">0</div>
-                                <div class="text-xs text-slate-500 mb-3">Sets Won: <span id="sets-team2-display" class="font-bold text-slate-800">0</span></div>
-                                <div class="flex justify-center gap-2">
-                                    <button onclick="adjustScore(2, 1)" class="bg-brand-600 hover:bg-brand-700 text-white font-bold w-12 h-12 rounded-lg text-xl shadow-sm">+1</button>
-                                    <button onclick="adjustScore(2, -1)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold w-12 h-12 rounded-lg text-xl">-1</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Action Controls -->
-                        <div class="flex gap-3">
-                            <button onclick="saveMatchResult()" class="flex-grow bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition-all shadow">
-                                <i class="fa-solid fa-check-circle mr-2"></i> Save & Finish Match
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="no-match-selected" class="py-16 text-center text-slate-400">
-                        <i class="fa-solid fa-list-ol text-4xl mb-3"></i>
-                        <p class="text-sm">Please select a fixture from the Schedule list to open live scoring.</p>
-                    </div>
-                </div>
-
-                <!-- Schedule List -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
-                    <h2 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
-                        <i class="fa-solid fa-list text-brand-500"></i> All Fixtures
-                    </h2>
-                    <div id="all-fixtures-list" class="space-y-3 max-h-[600px] overflow-y-auto pr-2">
-                        <!-- Dynamic list of group and knockout matches -->
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- TAB 5: SETTINGS & EXPORT -->
-        <section id="tab-settings" class="tab-content hidden">
-            <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900 mb-1">Tournament Rules & Presets</h2>
-                    <p class="text-xs text-slate-500">Configure timing and point formats for tournament stages.</p>
-                </div>
-
-                <div class="space-y-4 pt-4 border-t border-slate-200">
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Default Match Duration</label>
-                            <input type="number" id="setting-duration" value="10" readonly class="w-full bg-slate-100 border border-slate-300 rounded-lg p-2 text-sm text-slate-700">
-                            <span class="text-[10px] text-slate-400">Fixed at 10 minutes</span>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Quarter Finals Format</label>
-                            <input type="text" value="1 Set of 21 Points" readonly class="w-full bg-slate-100 border border-slate-300 rounded-lg p-2 text-sm text-slate-700">
-                            <span class="text-[10px] text-brand-600 font-semibold">Independent from Knockout defaults</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-4 pt-6 border-t border-slate-200">
-                    <h3 class="text-sm font-bold text-slate-800">Data Management</h3>
-                    <div class="flex gap-3">
-                        <button onclick="exportTournamentData()" class="bg-slate-800 hover:bg-slate-900 text-white font-medium px-4 py-2 rounded-lg text-sm transition-all">
-                            <i class="fa-solid fa-download mr-2"></i> Export Data (JSON)
-                        </button>
-                        <button onclick="document.getElementById('import-file-input').click()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-4 py-2 rounded-lg text-sm transition-all border border-slate-300">
-                            <i class="fa-solid fa-upload mr-2"></i> Import Data
-                        </button>
-                        <input type="file" id="import-file-input" onchange="importTournamentData(event)" class="hidden" accept=".json">
-                    </div>
-                    <div class="pt-2">
-                        <button onclick="resetTournament()" class="bg-red-50 hover:bg-red-100 text-red-600 font-medium px-4 py-2 rounded-lg text-sm border border-red-200 transition-all">
-                            <i class="fa-solid fa-triangle-exclamation mr-2"></i> Reset Tournament Entirely
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400">
-            &copy; 2026 EBC Badminton Tournament System. All Rights Reserved.
-        </div>
-    </footer>
-
-    <!-- JAVASCRIPT LOGIC -->
-    <script>
-        // --- FORMAT & DURATION RULES ---
-        function getFormatRules(formatCode) {
-            const code = formatCode || '1x21';
-            if (code === '3x15') {
-                return {
-                    code: '3x15',
-                    sets: 3,
-                    points: 15,
-                    duration: 15,
-                    label: 'Best of 3 Sets (15 pts)'
-                };
+            const tA = l2Groups[gKey][f.teamA];
+            const tB = l2Groups[gKey][f.teamB];
+            if (tA && tB) {
+              tA.p++; tB.p++;
+              tA.pf += ptsA; tA.pa += ptsB;
+              tB.pf += ptsB; tB.pa += ptsA;
+              if (setsA > setsB) { tA.w++; tA.pts += 2; tB.l++; }
+              else if (setsB > setsA) { tB.w++; tB.pts += 2; tA.l++; }
             }
-            if (code === '3x21') {
-                return {
-                    code: '3x21',
-                    sets: 3,
-                    points: 21,
-                    duration: 10,
-                    label: 'Best of 3 Sets (21 pts)'
-                };
-            }
-            return {
-                code: '1x21',
-                sets: 1,
-                points: 21,
-                duration: 10,
-                label: '21 pts • 1 set'
-            };
+          }
+        }
+      });
+
+      const result = {};
+      Object.keys(l2Groups).sort().forEach(gKey => {
+        result[gKey] = Object.values(l2Groups[gKey]).sort(
+          (a, b) => b.pts - a.pts || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf
+        );
+      });
+      return result;
+    }
+
+    function renderStandingsAndGroups() {
+      const container = document.getElementById('groups-container');
+      const koContainer = document.getElementById('knockout-tree-container');
+      container.innerHTML = '';
+      koContainer.innerHTML = '';
+
+      const groups = calculateGroupStandings();
+      const sortedGroupKeys = Object.keys(groups).sort();
+
+      if (sortedGroupKeys.length === 0) {
+        container.innerHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">No groups available.</div>';
+      } else {
+        sortedGroupKeys.forEach(gKey => {
+          const groupTeams = groups[gKey];
+          let rowsHtml = groupTeams.map((t, idx) => {
+            const diff = t.pf - t.pa;
+            const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+            return `
+              <tr>
+                <td class="team-cell">#${idx+1} ${t.name}<span class="players-sub">${t.players}</span></td>
+                <td>${t.p}</td><td>${t.w}</td><td>${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td><strong>${diffStr}</strong></td><td><strong>${t.pts}</strong></td>
+              </tr>
+            `;
+          }).join('');
+
+          const headerClass = `grp-${gKey.toUpperCase()}`;
+          const card = document.createElement('div');
+          card.className = 'card';
+          card.innerHTML = `
+            <div class="card-header ${headerClass}">Group ${gKey} Standings</div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align:left;">Team</th><th>P</th><th>W</th><th>L</th><th>+</th><th>-</th><th>+/-</th><th>Pts</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      const l2Groups = calculateLevel2Standings();
+      Object.keys(l2Groups).forEach((l2Key, idx) => {
+        const l2Teams = l2Groups[l2Key];
+        const rowsHtml = l2Teams.map((t, rIdx) => {
+          const diff = t.pf - t.pa;
+          const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+          return `
+            <tr>
+              <td class="team-cell">#${rIdx+1} ${t.name} ${rIdx < 2 ? '<span class="status-pill status-live" style="font-size:0.55rem; padding:1px 5px;">SF</span>' : ''}</td>
+              <td>${t.p}</td><td>${t.w}</td><td>${t.l}</td><td>${t.pf}</td><td>${t.pa}</td><td><strong>${diffStr}</strong></td><td><strong>${t.pts}</strong></td>
+            </tr>
+          `;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-header ${idx % 2 === 0 ? 'grp-A' : 'grp-B'}">${l2Key} (Level 2 Standings)</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="text-align:left;">Team</th><th>P</th><th>W</th><th>L</th><th>+</th><th>-</th><th>+/-</th><th>Pts</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+        container.appendChild(card);
+      });
+<!-- ... existing code ... -->
+        card.innerHTML = `
+          <div class="match-meta">
+            <span class="tag ${getGroupBadgeClass(f.group)}">[${f.id}] ${f.stage}</span>
+            <span style="font-size:0.65rem; color:var(--text-muted);">${f.time} (${f.durationMins || 10}m) | <span class="court-badge ${getCourtBadgeClass(f.court)}">${f.court || 'Court 1'}</span></span>
+          </div>
+<!-- ... existing code ... -->
+        card.innerHTML = `
+          <div class="score-board-header">
+            <div>
+              <span class="tag ${getGroupBadgeClass(f.group)}">[${f.id}] ${f.stage}</span>
+              <span style="font-size:0.75rem; font-weight:700; margin-left:4px;" class="court-badge ${getCourtBadgeClass(f.court)}">${f.court || 'Court 1'}</span>
+              <span style="font-size:0.68rem; color:var(--text-muted); margin-left:6px;">${f.formatRule || ''} • ${f.durationMins || 10}m</span>
+            </div>
+<!-- ... existing code ... -->
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      const formatType = tourney.formatType || 'GROUP_KO';
+      const koStartSetting = tourney.koStart || 'AUTO';
+      const groupRule = getStageFormatRule(tourney, 'GRP');
+      const l2Rule = getStageFormatRule(tourney, 'L2');
+      const qfRule = getStageFormatRule(tourney, 'QF');
+      const sfRule = getStageFormatRule(tourney, 'SF');
+      const finalRule = getStageFormatRule(tourney, 'FINAL');
+      const isSingleSetGroup = isSingleSetRule(groupRule);
+
+      const courts = (tourney.courts || "Court 1, Court 2, Court 3, Court 4").split(',').map(c => c.trim()).filter(c => c.length > 0);
+      const startTimeStr = document.getElementById('gen-time').value.trim();
+      const baseDate = parseStartTime(startTimeStr);
+
+      const teamsObj = (localData.teams || {})[currentTournamentId] || {};
+      const teams = Object.values(teamsObj);
+
+      if (teams.length < 2) return alert("Please register at least 2 teams before generating fixtures.");
+
+      const fixturesPayload = {};
+      const scoresPayload = {};
+
+      const createScoreItem = (isSingleSet) => {
+        if (isSingleSet) {
+          return { scoreA: 0, scoreB: 0, status: 'SCHEDULED', servingTeam: 'A' };
+        } else {
+          return {
+            s1a: 0, s1b: 0, s1Status: 'ACTIVE',
+            s2a: 0, s2b: 0, s2Status: 'PENDING',
+            s3a: 0, s3b: 0, s3Status: 'PENDING',
+            activeSet: 's1', status: 'SCHEDULED', servingTeam: 'A'
+          };
+        }
+      };
+
+      if (formatType === 'PURE_KO') {
+        generatePureKnockoutFixtures(teams, courts, baseDate, tourney, fixturesPayload, scoresPayload);
+      } else {
+        // Group Stage / Round Robin Fixture Generation
+        const groupMap = {};
+        teams.forEach(t => {
+          const g = t.group || 'A';
+          if (!groupMap[g]) groupMap[g] = [];
+          groupMap[g].push(t.name);
+        });
+
+        // Generate round robin pairings per group
+        const rawGroupMatches = [];
+        Object.keys(groupMap).sort().forEach(gKey => {
+          const gTeams = groupMap[gKey];
+          const pairs = generateRoundRobinPairs(gTeams);
+          pairs.forEach(p => {
+            rawGroupMatches.push({ group: gKey, teamA: p.teamA, teamB: p.teamB, round: p.round });
+          });
+        });
+
+        // Interleave matches across groups & rounds to prevent overlap & team back-to-back conflicts
+        const groupedByRound = {};
+        rawGroupMatches.forEach(m => {
+          if (!groupedByRound[m.round]) groupedByRound[m.round] = [];
+          groupedByRound[m.round].push(m);
+        });
+
+        const orderedMatches = [];
+        const maxRounds = Math.max(...Object.keys(groupedByRound).map(Number), 0);
+
+        for (let r = 1; r <= maxRounds; r++) {
+          const roundMatches = groupedByRound[r] || [];
+          roundMatches.sort((a,b) => a.group.localeCompare(b.group));
+          orderedMatches.push(...roundMatches);
         }
 
-        // --- STATE MANAGEMENT ---
-        let state = {
-            numGroups: 6,
-            progressionMode: 'level2_groups',
-            stageFormats: {
-                stage1: '1x21',
-                stage2: '1x21',
-                qf: '1x21',
-                sf: '3x21',
-                final: '3x21'
-            },
-            stage1Groups: [], // { name, teams: [], matches: [] }
-            stage2Groups: [], // { name, teams: [], matches: [] }
-            knockouts: {
-                qf: [],
-                sf: [],
-                final: []
+        // Schedule matches across available courts using each match's duration (10m default, 15m for 3 sets of 15 pts)
+        let matchCounter = 1;
+        let currentSlotTime = new Date(baseDate.getTime());
+        let courtIndex = 0;
+        let slotDurationMins = getMatchDurationMinutes(groupRule);
+
+        orderedMatches.forEach(m => {
+          const matchId = `M${matchCounter}`;
+          const scheduledTimeStr = formatTimeString(currentSlotTime);
+          const mDur = getMatchDurationMinutes(groupRule);
+          slotDurationMins = Math.max(slotDurationMins, mDur);
+
+          fixturesPayload[matchId] = {
+            id: matchId,
+            stage: `Group ${m.group}`,
+            group: m.group,
+            teamA: m.teamA,
+            teamB: m.teamB,
+            court: courts[courtIndex],
+            time: scheduledTimeStr,
+            scheduledTimestamp: currentSlotTime.getTime(),
+            type: isSingleSetGroup ? 'single' : 'sets',
+            formatRule: groupRule,
+            durationMins: mDur,
+            matchOrder: matchCounter
+          };
+
+          scoresPayload[matchId] = createScoreItem(isSingleSetGroup);
+
+          matchCounter++;
+          courtIndex++;
+          if (courtIndex >= courts.length) {
+            courtIndex = 0;
+            currentSlotTime = new Date(currentSlotTime.getTime() + slotDurationMins * 60000);
+            slotDurationMins = 10;
+          }
+        });
+
+        // Generate Level 2 Groups or Knockout Shell Structure if GROUP_KO format is selected
+        if (formatType === 'GROUP_KO') {
+          const numGroups = Object.keys(groupMap).length;
+          const totalTeams = teams.length;
+
+          if (courtIndex !== 0) {
+            currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000);
+            courtIndex = 0;
+          }
+
+          if (numGroups === 6) {
+            // Level 2 Group Stage: 1st team from each of 6 groups -> 2 groups of 3 (L2-A and L2-B)
+            const l2Single = isSingleSetRule(l2Rule);
+            const l2Dur = getMatchDurationMinutes(l2Rule);
+            const l2GroupA = ['Winner GRP A', 'Winner GRP C', 'Winner GRP E'];
+            const l2GroupB = ['Winner GRP B', 'Winner GRP D', 'Winner GRP F'];
+            const l2Pairs = [
+              ...generateRoundRobinPairs(l2GroupA).map(p => ({ group: 'L2-A', stage: 'Level 2 Group A', ...p })),
+              ...generateRoundRobinPairs(l2GroupB).map(p => ({ group: 'L2-B', stage: 'Level 2 Group B', ...p }))
+            ];
+
+            let l2Idx = 1;
+            l2Pairs.forEach(p => {
+              const l2Id = `L2M${l2Idx++}`;
+              fixturesPayload[l2Id] = {
+                id: l2Id,
+                stage: p.stage,
+                group: p.group,
+                teamA: p.teamA,
+                teamB: p.teamB,
+                court: courts[courtIndex],
+                time: formatTimeString(currentSlotTime),
+                scheduledTimestamp: currentSlotTime.getTime(),
+                type: l2Single ? 'single' : 'sets',
+                formatRule: l2Rule,
+                durationMins: l2Dur,
+                matchOrder: 50 + l2Idx
+              };
+              scoresPayload[l2Id] = createScoreItem(l2Single);
+              courtIndex++;
+              if (courtIndex >= courts.length) {
+                courtIndex = 0;
+                currentSlotTime = new Date(currentSlotTime.getTime() + l2Dur * 60000);
+              }
+            });
+
+            if (courtIndex !== 0) {
+              currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000);
+              courtIndex = 0;
             }
+            generateKnockoutStructure('SF_FROM_L2', courts, currentSlotTime, tourney, fixturesPayload, scoresPayload);
+          } else {
+            let koStage = koStartSetting;
+            if (koStage === 'AUTO') {
+              if (numGroups > 4 || numGroups === 4 || totalTeams >= 8) koStage = 'QF';
+              else if (numGroups >= 2 || totalTeams >= 4) koStage = 'SF';
+              else koStage = 'FINAL';
+            }
+            generateKnockoutStructure(koStage, courts, currentSlotTime, tourney, fixturesPayload, scoresPayload);
+          }
+        }
+      }
+
+      // Save generated fixtures and reset scores in Firebase
+      Promise.all([
+        db.ref(`fixtures/${currentTournamentId}`).set(fixturesPayload),
+        db.ref(`scores/${currentTournamentId}`).set(scoresPayload)
+      ])
+      .then(() => alert("Fixtures successfully auto-generated and scheduled without overlap!"))
+      .catch(err => alert("Error saving fixtures: " + err.message));
+    }
+
+    function generatePureKnockoutFixtures(teams, courts, baseDate, tourney, fixturesPayload, scoresPayload) {
+      const numTeams = teams.length;
+      let stage = 'QF';
+      if (numTeams <= 2) stage = 'FINAL';
+      else if (numTeams <= 4) stage = 'SF';
+
+      let currentSlotTime = new Date(baseDate.getTime());
+      generateKnockoutStructure(stage, courts, currentSlotTime, tourney, fixturesPayload, scoresPayload);
+
+      // Assign known teams to first stage fixtures
+      const teamNames = teams.map(t => t.name);
+      if (stage === 'QF') {
+        ['QF1', 'QF2', 'QF3', 'QF4'].forEach((qfId, idx) => {
+          if (fixturesPayload[qfId]) {
+            fixturesPayload[qfId].teamA = teamNames[idx * 2] || 'TBD';
+            fixturesPayload[qfId].teamB = teamNames[idx * 2 + 1] || 'BYE';
+          }
+        });
+      } else if (stage === 'SF') {
+        ['SF1', 'SF2'].forEach((sfId, idx) => {
+          if (fixturesPayload[sfId]) {
+            fixturesPayload[sfId].teamA = teamNames[idx * 2] || 'TBD';
+            fixturesPayload[sfId].teamB = teamNames[idx * 2 + 1] || 'BYE';
+          }
+        });
+      } else if (stage === 'FINAL') {
+        if (fixturesPayload['FINAL']) {
+          fixturesPayload['FINAL'].teamA = teamNames[0] || 'TBD';
+          fixturesPayload['FINAL'].teamB = teamNames[1] || 'TBD';
+        }
+      }
+    }
+
+    function generateKnockoutStructure(startStage, courts, startSlotTime, tourney, fixturesPayload, scoresPayload) {
+      let currentSlotTime = new Date(startSlotTime.getTime());
+      let courtIndex = 0;
+      let orderCounter = 100;
+
+      const qfRule = getStageFormatRule(tourney, 'QF');
+      const sfRule = getStageFormatRule(tourney, 'SF');
+      const finalRule = getStageFormatRule(tourney, 'FINAL');
+
+      const createScoreItem = (isSingleSet) => {
+        if (isSingleSet) {
+          return { scoreA: 0, scoreB: 0, status: 'SCHEDULED', servingTeam: 'A' };
+        } else {
+          return {
+            s1a: 0, s1b: 0, s1Status: 'ACTIVE',
+            s2a: 0, s2b: 0, s2Status: 'PENDING',
+            s3a: 0, s3b: 0, s3Status: 'PENDING',
+            activeSet: 's1', status: 'SCHEDULED', servingTeam: 'A'
+          };
+        }
+      };
+
+      const addKOFixture = (id, stageLabel, teamA, teamB, ruleStr) => {
+        const timeStr = formatTimeString(currentSlotTime);
+        const mDur = getMatchDurationMinutes(ruleStr);
+        fixturesPayload[id] = {
+          id: id,
+          stage: stageLabel,
+          group: 'KO',
+          teamA: teamA,
+          teamB: teamB,
+          court: courts[courtIndex],
+          time: timeStr,
+          scheduledTimestamp: currentSlotTime.getTime(),
+          type: isSingleSetRule(ruleStr) ? 'single' : 'sets',
+          formatRule: ruleStr,
+          durationMins: mDur,
+          matchOrder: orderCounter++
         };
+        scoresPayload[id] = createScoreItem(isSingleSetRule(ruleStr));
 
-        // Load saved state if available
-        window.onload = () => {
-            const saved = localStorage.getItem('ebc_badminton_state_v2');
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                state = {
-                    ...state,
-                    ...parsed,
-                    stageFormats: {
-                        ...state.stageFormats,
-                        ...(parsed.stageFormats || {}),
-                        // Backward compatibility with previous sfFinalFormat setting
-                        sf: (parsed.stageFormats && parsed.stageFormats.sf) || parsed.sfFinalFormat || '3x21',
-                        final: (parsed.stageFormats && parsed.stageFormats.final) || parsed.sfFinalFormat || '3x21'
-                    }
-                };
-                document.getElementById('numGroups').value = state.numGroups;
-                document.getElementById('progressionMode').value = state.progressionMode;
-                applyStageFormatsToInputs();
-                updateTabVisibility();
-                renderAll();
-            } else {
-                applyStageFormatsToInputs();
-                loadSampleTeams();
-                syncStageFormatPreview();
-            }
-            updateTimerDisplay();
-        };
-
-        function applyStageFormatsToInputs() {
-            document.getElementById('stage1Format').value = state.stageFormats.stage1;
-            document.getElementById('stage2Format').value = state.stageFormats.stage2;
-            document.getElementById('qfFormat').value = state.stageFormats.qf;
-            document.getElementById('sfFormat').value = state.stageFormats.sf;
-            document.getElementById('finalFormat').value = state.stageFormats.final;
-            syncStageFormatPreview();
+        courtIndex++;
+        if (courtIndex >= courts.length) {
+          courtIndex = 0;
+          currentSlotTime = new Date(currentSlotTime.getTime() + mDur * 60000);
         }
+      };
 
-        function syncStageFormatPreview() {
-            const s1 = getFormatRules(document.getElementById('stage1Format').value);
-            const s2 = getFormatRules(document.getElementById('stage2Format').value);
-            const qf = getFormatRules(document.getElementById('qfFormat').value);
-            const sf = getFormatRules(document.getElementById('sfFormat').value);
-            const fn = getFormatRules(document.getElementById('finalFormat').value);
+      if (startStage === 'QF') {
+        addKOFixture('QF1', 'Quarter Finals', 'Winner GRP A', 'Winner GRP B', qfRule);
+        addKOFixture('QF2', 'Quarter Finals', 'Winner GRP C', 'Winner GRP D', qfRule);
+        addKOFixture('QF3', 'Quarter Finals', 'Winner GRP E', 'Winner GRP F', qfRule);
+        addKOFixture('QF4', 'Quarter Finals', 'Winner GRP G', 'Winner GRP H', qfRule);
 
-            // Reflect active Stage 1 duration in duration input & idle timer if not running
-            document.getElementById('matchDuration').value = s1.duration;
-            if (!timerInterval && activeTimerContext === null) {
-                activeTimerDurationMins = s1.duration;
-                timerSeconds = s1.duration * 60;
-                updateTimerDisplay();
-            }
+        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
+        
+        addKOFixture('SF1', 'Semi Finals', 'Winner QF1', 'Winner QF2', sfRule);
+        addKOFixture('SF2', 'Semi Finals', 'Winner QF3', 'Winner QF4', sfRule);
 
-            const s1Sub = document.getElementById('stage1Subtitle');
-            if (s1Sub) {
-                s1Sub.textContent = `Format: ${s1.label} • Duration: ${s1.duration} Mins`;
-            }
+        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
 
-            const s2Sub = document.getElementById('stage2Subtitle');
-            if (s2Sub) {
-                s2Sub.textContent = `6 Group Winners split into 2 Super Groups • Top 2 advance to SF • Format: ${s2.label} • ${s2.duration} Mins`;
-            }
+        addKOFixture('FINAL', 'Finals', 'Winner SF1', 'Winner SF2', finalRule);
+      } else if (startStage === 'SF_FROM_L2') {
+        addKOFixture('SF1', 'Semi Finals', 'Winner L2-A (#1)', 'Runner-Up L2-B (#2)', sfRule);
+        addKOFixture('SF2', 'Semi Finals', 'Winner L2-B (#1)', 'Runner-Up L2-A (#2)', sfRule);
 
-            const koSub = document.getElementById('knockoutSubtitle');
-            if (koSub) {
-                koSub.textContent = `QF: ${qf.label} (${qf.duration}m) • SF: ${sf.label} (${sf.duration}m) • Final: ${fn.label} (${fn.duration}m)`;
-            }
-        }
+        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
 
-        function saveState() {
-            localStorage.setItem('ebc_badminton_state_v2', JSON.stringify(state));
-        }
-        // --- TIMER LOGIC (10 MINS DEFAULT / 15 MINS FOR 3x15) ---
-        let activeTimerDurationMins = 10;
-        let activeTimerContext = null;
-        let timerSeconds = 600;
-        let timerInterval = null;
+        addKOFixture('FINAL', 'Finals', 'Winner SF1', 'Winner SF2', finalRule);
+      } else if (startStage === 'SF') {
+        addKOFixture('SF1', 'Semi Finals', 'Winner GRP A', 'Runner-Up GRP B', sfRule);
+        addKOFixture('SF2', 'Semi Finals', 'Winner GRP B', 'Runner-Up GRP A', sfRule);
 
-        function loadMatchIntoTimer(durationMins, contextLabel) {
-            const mins = durationMins === 15 ? 15 : 10;
-            clearInterval(timerInterval);
-            timerInterval = null;
-            activeTimerDurationMins = mins;
-            activeTimerContext = contextLabel || null;
-            timerSeconds = mins * 60;
-            updateTimerDisplay();
+        if (courtIndex !== 0) { currentSlotTime = new Date(currentSlotTime.getTime() + 15 * 60000); courtIndex = 0; }
 
-            const btn = document.getElementById('timerBtn');
-            btn.textContent = 'Start';
-            btn.classList.remove('bg-amber-500');
-            btn.classList.add('bg-emerald-500');
-        }
+        addKOFixture('FINAL', 'Finals', 'Winner SF1', 'Winner SF2', finalRule);
+      } else {
+        addKOFixture('FINAL', 'Finals', 'Winner GRP A', 'Winner GRP B', finalRule);
+      }
+    }
 
-        function updateTimerDisplay() {
-            const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
-            const secs = (timerSeconds % 60).toString().padStart(2, '0');
-            document.getElementById('timerDisplay').textContent = `${mins}:${secs}`;
-            const labelEl = document.getElementById('timerStageLabel');
-            if (labelEl) {
-                labelEl.textContent = activeTimerContext
-                    ? `${activeTimerContext} (${activeTimerDurationMins}m)`
-                    : `Match Timer (${activeTimerDurationMins}m)`;
-            }
-        }
+    function finalizeGroupStageAndMapQF() {
+      if (!verifyPermission('scorer')) return;
 
-        function toggleTimer() {
-            const btn = document.getElementById('timerBtn');
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-                btn.textContent = 'Start';
-                btn.classList.replace('bg-amber-500', 'bg-emerald-500');
-            } else {
-                btn.textContent = 'Pause';
-                btn.classList.replace('bg-emerald-500', 'bg-amber-500');
-                timerInterval = setInterval(() => {
-                    if (timerSeconds > 0) {
-                        timerSeconds--;
-                        updateTimerDisplay();
-                    } else {
-                        clearInterval(timerInterval);
-                        timerInterval = null;
-                        alert(`⏰ ${activeTimerDurationMins}-Minute Match Time Expired!`);
-                    }
-                }, 1000);
-            }
-        }
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      const formatType = tourney.formatType || 'GROUP_KO';
 
-        function resetTimer() {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            timerSeconds = activeTimerDurationMins * 60;
-            updateTimerDisplay();
-            const btn = document.getElementById('timerBtn');
-            btn.textContent = 'Start';
-            btn.classList.remove('bg-amber-500');
-            btn.classList.add('bg-emerald-500');
-        }
-        // --- TOURNAMENT GENERATION ---
-        function generateRoundRobinMatches(teams, stageLabel, formatCode = '1x21') {
-            const rules = getFormatRules(formatCode);
-            let matches = [];
-            for (let i = 0; i < teams.length; i++) {
-                for (let j = i + 1; j < teams.length; j++) {
-                    matches.push({
-                        id: `${stageLabel}-${i}-${j}-${Math.random().toString(36).substr(2, 5)}`,
-                        team1: teams[i],
-                        team2: teams[j],
-                        score1: '',
-                        score2: '',
-                        duration: rules.duration,
-                        format: rules.label,
-                        formatCode: rules.code
-                    });
-                }
-            }
-            return matches;
-        }
+      if (formatType === 'ROUND_ROBIN' || formatType === 'PURE_KO') {
+        return alert("Group stage finalization is only applicable for 'Group Stage + Knockout' tournament formats.");
+      }
 
-        function generateTournament() {
-            const rawTeams = document.getElementById('teamsInput').value
-                .split('\n')
-                .map(t => t.trim())
-                .filter(t => t.length > 0);
+      const groups = calculateGroupStandings();
+      const groupKeys = Object.keys(groups).sort();
 
-            const numGroups = parseInt(document.getElementById('numGroups').value);
-            const progressionMode = document.getElementById('progressionMode').value;
-            const stageFormats = {
-                stage1: document.getElementById('stage1Format').value,
-                stage2: document.getElementById('stage2Format').value,
-                qf: document.getElementById('qfFormat').value,
-                sf: document.getElementById('sfFormat').value,
-                final: document.getElementById('finalFormat').value
+      if (groupKeys.length === 0) return alert("No group standings found to finalize.");
+
+      const updates = {};
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const hasL2Fixtures = Object.values(fixturesObj).some(f => String(f.group || '').startsWith('L2-'));
+
+      if (groupKeys.length === 6) {
+        const l2Standings = calculateLevel2Standings();
+        const l2A = l2Standings['L2-A'] || [];
+        const l2B = l2Standings['L2-B'] || [];
+        const l2Complete = l2A.some(t => t.p > 0) && l2B.some(t => t.p > 0);
+
+        if (!hasL2Fixtures || !l2Complete) {
+          const wA = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
+          const wB = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
+          const wC = groups['C'] && groups['C'][0] ? groups['C'][0].name : 'Winner GRP C';
+          const wD = groups['D'] && groups['D'][0] ? groups['D'][0].name : 'Winner GRP D';
+          const wE = groups['E'] && groups['E'][0] ? groups['E'][0].name : 'Winner GRP E';
+          const wF = groups['F'] && groups['F'][0] ? groups['F'][0].name : 'Winner GRP F';
+
+          const l2Rule = getStageFormatRule(tourney, 'L2');
+          const l2Single = isSingleSetRule(l2Rule);
+          const l2Dur = getMatchDurationMinutes(l2Rule);
+          const courts = (tourney.courts || "Court 1, Court 2, Court 3, Court 4").split(',').map(c => c.trim()).filter(c => c.length > 0);
+          const baseDate = parseStartTime(document.getElementById('gen-time') ? document.getElementById('gen-time').value : '09:00 AM');
+
+          const l2GroupAMap = { 'Winner GRP A': wA, 'Winner GRP C': wC, 'Winner GRP E': wE };
+          const l2GroupBMap = { 'Winner GRP B': wB, 'Winner GRP D': wD, 'Winner GRP F': wF };
+          const pairs = [
+            ...generateRoundRobinPairs(Object.keys(l2GroupAMap)).map(p => ({ group: 'L2-A', stage: 'Level 2 Group A', teamA: l2GroupAMap[p.teamA], teamB: l2GroupAMap[p.teamB] })),
+            ...generateRoundRobinPairs(Object.keys(l2GroupBMap)).map(p => ({ group: 'L2-B', stage: 'Level 2 Group B', teamA: l2GroupBMap[p.teamA], teamB: l2GroupBMap[p.teamB] }))
+          ];
+
+          let slotTime = new Date(baseDate.getTime());
+          let cIdx = 0;
+          pairs.forEach((p, idx) => {
+            const id = `L2M${idx + 1}`;
+            updates[`fixtures/${currentTournamentId}/${id}`] = {
+              id, stage: p.stage, group: p.group, teamA: p.teamA, teamB: p.teamB,
+              court: courts[cIdx], time: formatTimeString(slotTime), scheduledTimestamp: slotTime.getTime(),
+              type: l2Single ? 'single' : 'sets', formatRule: l2Rule, durationMins: l2Dur, matchOrder: 50 + idx + 1
             };
+            updates[`scores/${currentTournamentId}/${id}`] = l2Single
+              ? { scoreA: 0, scoreB: 0, status: 'SCHEDULED', servingTeam: 'A' }
+              : { s1a: 0, s1b: 0, s1Status: 'ACTIVE', s2a: 0, s2b: 0, s2Status: 'PENDING', s3a: 0, s3b: 0, s3Status: 'PENDING', activeSet: 's1', status: 'SCHEDULED', servingTeam: 'A' };
+            cIdx++;
+            if (cIdx >= courts.length) { cIdx = 0; slotTime = new Date(slotTime.getTime() + l2Dur * 60000); }
+          });
 
-            if (rawTeams.length < numGroups * 2) {
-                alert(`Please enter at least ${numGroups * 2} teams for ${numGroups} groups.`);
-                return;
-            }
-
-            state.numGroups = numGroups;
-            state.progressionMode = progressionMode;
-            state.stageFormats = stageFormats;
-            state.stage1Groups = [];
-            state.stage2Groups = [];
-            state.knockouts = { qf: [], sf: [], final: [] };
-
-            // Distribute teams into Stage 1 groups
-            const groupBuckets = Array.from({ length: numGroups }, () => []);
-            rawTeams.forEach((team, idx) => {
-                groupBuckets[idx % numGroups].push(team);
-            });
-
-            const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            groupBuckets.forEach((teams, idx) => {
-                const gName = `Group ${letters[idx]}`;
-                state.stage1Groups.push({
-                    name: gName,
-                    teams: teams,
-                    matches: generateRoundRobinMatches(teams, `S1-${letters[idx]}`, stageFormats.stage1)
-                });
-            });
-
-            const s1Rules = getFormatRules(stageFormats.stage1);
-            loadMatchIntoTimer(s1Rules.duration, 'Stage 1');
-
-            saveState();
-            updateTabVisibility();
-            renderAll();
-            switchTab('stage1');
+          return db.ref().update(updates)
+            .then(() => alert("6 Group Winners qualified! Level 2 Group Stage (L2-A & L2-B, 3 teams each) generated."))
+            .catch(err => alert("Error generating Level 2 groups: " + err.message));
         }
 
-        function toggleMobileMenu() {
-            document.getElementById('mobile-menu').classList.toggle('hidden');
+        const sf1A = l2A[0] ? l2A[0].name : 'Winner L2-A (#1)';
+        const sf1B = l2B[1] ? l2B[1].name : 'Runner-Up L2-B (#2)';
+        const sf2A = l2B[0] ? l2B[0].name : 'Winner L2-B (#1)';
+        const sf2B = l2A[1] ? l2A[1].name : 'Runner-Up L2-A (#2)';
+
+        updates[`fixtures/${currentTournamentId}/SF1/teamA`] = sf1A;
+        updates[`fixtures/${currentTournamentId}/SF1/teamB`] = sf1B;
+        updates[`fixtures/${currentTournamentId}/SF2/teamA`] = sf2A;
+        updates[`fixtures/${currentTournamentId}/SF2/teamB`] = sf2B;
+
+        return db.ref().update(updates)
+          .then(() => alert("Level 2 Group Stage finalized! Top 2 from each group advanced to Semi-Finals."))
+          .catch(err => alert("Error mapping Semi-Finals from Level 2: " + err.message));
+      }
+
+      const koStartSetting = tourney.koStart || 'AUTO';
+      let koStage = koStartSetting;
+
+      if (koStage === 'AUTO') {
+        if (groupKeys.length > 4 || groupKeys.length >= 4) koStage = 'QF';
+        else if (groupKeys.length >= 2) koStage = 'SF';
+        else koStage = 'FINAL';
+      }
+
+      if (koStage === 'QF') {
+        if (groupKeys.length > 4) {
+          const winners = groupKeys.map((gk, i) => groups[gk] && groups[gk][0] ? groups[gk][0].name : `Winner GRP ${gk}`);
+          updates[`fixtures/${currentTournamentId}/QF1/teamA`] = winners[0] || 'Winner GRP A';
+          updates[`fixtures/${currentTournamentId}/QF1/teamB`] = winners[1] || 'Winner GRP B';
+          updates[`fixtures/${currentTournamentId}/QF2/teamA`] = winners[2] || 'Winner GRP C';
+          updates[`fixtures/${currentTournamentId}/QF2/teamB`] = winners[3] || 'Winner GRP D';
+          updates[`fixtures/${currentTournamentId}/QF3/teamA`] = winners[4] || 'Winner GRP E';
+          updates[`fixtures/${currentTournamentId}/QF3/teamB`] = winners[5] || 'Winner GRP F';
+          updates[`fixtures/${currentTournamentId}/QF4/teamA`] = winners[6] || 'Winner GRP G';
+          updates[`fixtures/${currentTournamentId}/QF4/teamB`] = winners[7] || 'Winner GRP H';
+        } else {
+          const topA = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
+          const topB = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
+          const topC = groups['C'] && groups['C'][0] ? groups['C'][0].name : 'Winner GRP C';
+          const topD = groups['D'] && groups['D'][0] ? groups['D'][0].name : 'Winner GRP D';
+          const topE = groups['E'] && groups['E'][0] ? groups['E'][0].name : 'Winner GRP E';
+          const topF = groups['F'] && groups['F'][0] ? groups['F'][0].name : 'Winner GRP F';
+          const topG = groups['G'] && groups['G'][0] ? groups['G'][0].name : 'Winner GRP G';
+          const topH = groups['H'] && groups['H'][0] ? groups['H'][0].name : 'Winner GRP H';
+
+          updates[`fixtures/${currentTournamentId}/QF1/teamA`] = topA;
+          updates[`fixtures/${currentTournamentId}/QF1/teamB`] = topC;
+          updates[`fixtures/${currentTournamentId}/QF2/teamA`] = topB;
+          updates[`fixtures/${currentTournamentId}/QF2/teamB`] = topD;
+          updates[`fixtures/${currentTournamentId}/QF3/teamA`] = topE;
+          updates[`fixtures/${currentTournamentId}/QF3/teamB`] = topG;
+          updates[`fixtures/${currentTournamentId}/QF4/teamA`] = topF;
+          updates[`fixtures/${currentTournamentId}/QF4/teamB`] = topH;
         }
-
-        // --- TEAMS MANAGEMENT ---
-        function handleAddTeam(e) {
-            e.preventDefault();
-            const nameInput = document.getElementById('team-name');
-            const groupSelect = document.getElementById('team-group-select');
-            
-            const newTeam = {
-                id: 'team_' + Date.now(),
-                name: nameInput.value.trim(),
-                group: groupSelect.value === 'auto' ? null : groupSelect.value
-            };
-
-            tournamentData.teams.push(newTeam);
-            saveToLocalStorage();
-            renderTeams();
-            nameInput.value = '';
-            showToast('Team added successfully!', 'success');
-        }
-
-        function updateGroupCountSetting(value) {
-            tournamentData.numGroups = parseInt(value);
-            updateGroupDropdown();
-            saveToLocalStorage();
-        }
-
-        function updateGroupDropdown() {
-            const select = document.getElementById('team-group-select');
-            select.innerHTML = '<option value="auto">Auto-Assign during Group Generation</option>';
-            const groupLetters = 'ABCDEFGH'.slice(0, tournamentData.numGroups);
-            for (let char of groupLetters) {
-                select.innerHTML += `<option value="${char}">Group ${char}</option>`;
-            }
-        }
-
-        function renderTeams() {
-            const container = document.getElementById('teams-list-container');
-            document.getElementById('team-count').textContent = tournamentData.teams.length;
-            container.innerHTML = '';
-
-            if (tournamentData.teams.length === 0) {
-                container.innerHTML = `<div class="col-span-2 py-8 text-center text-slate-400 text-sm">No teams added yet. Add teams to begin setup.</div>`;
-                return;
-            }
-
-            tournamentData.teams.forEach(team => {
-                container.innerHTML += `
-                    <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                        <div>
-                            <div class="font-bold text-slate-800 text-sm">${escapeHtml(team.name)}</div>
-                            <div class="text-xs text-slate-500">${team.group ? 'Group ' + team.group : 'Unassigned'}</div>
-                        </div>
-                        <button onclick="deleteTeam('${team.id}')" class="text-slate-400 hover:text-red-600 p-2">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </div>
-                `;
-            });
-        }
-
-        function deleteTeam(id) {
-            tournamentData.teams = tournamentData.teams.filter(t => t.id !== id);
-            saveToLocalStorage();
-            renderTeams();
-            showToast('Team deleted.', 'info');
-        }
-
-        function clearAllTeams() {
-            if (confirm("Are you sure you want to clear all teams and reset tournament data?")) {
-                tournamentData.teams = [];
-                tournamentData.groups = {};
-                tournamentData.matches = [];
-                saveToLocalStorage();
-                renderTeams();
-                renderGroups();
-                renderKnockouts();
-                renderFixturesList();
-                showToast('All teams cleared.', 'info');
-            }
-        }
-
-        // --- GROUP STAGE LOGIC ---
-        function autoGenerateGroups() {
-            if (tournamentData.teams.length < tournamentData.numGroups) {
-                showToast(`Please add at least ${tournamentData.numGroups} teams to populate all groups.`, 'error');
-                return;
-            }
-
-            const num = tournamentData.numGroups;
-            const letters = 'ABCDEFGH'.slice(0, num);
-            tournamentData.groups = {};
-            letters.split('').forEach(l => tournamentData.groups[l] = []);
-
-            // Shuffle teams array
-            let shuffled = [...tournamentData.teams].sort(() => 0.5 - Math.random());
-
-            shuffled.forEach((team, index) => {
-                const groupLetter = letters[index % num];
-                team.group = groupLetter;
-                tournamentData.groups[groupLetter].push(team.id);
-            });
-
-            saveToLocalStorage();
-            renderTeams();
-            renderGroups();
-            showToast(`Shuffled into ${num} groups!`, 'success');
-        }
-
-        function generateGroupMatches() {
-            if (Object.keys(tournamentData.groups).length === 0) {
-                showToast('Please shuffle/generate groups first.', 'error');
-                return;
-            }
-
-            // Keep knockout matches, regenerate group stage matches
-            tournamentData.matches = tournamentData.matches.filter(m => m.stage !== 'group');
-
-            Object.keys(tournamentData.groups).forEach(gLetter => {
-                const teamIds = tournamentData.groups[gLetter];
-                for (let i = 0; i < teamIds.length; i++) {
-                    for (let j = i + 1; j < teamIds.length; j++) {
-                        tournamentData.matches.push({
-                            id: `group_${gLetter}_${i}_${j}`,
-                            stage: 'group',
-                            group: gLetter,
-                            team1Id: teamIds[i],
-                            team2Id: teamIds[j],
-                            score1: 0,
-                            score2: 0,
-                            sets1: 0,
-                            sets2: 0,
-                            completed: false,
-                            durationMins: 10,
-                            formatDesc: "1 Set of 21 Points"
-                        });
-                    }
-                }
-            });
-
-            saveToLocalStorage();
-            renderGroups();
-            renderFixturesList();
-            showToast('Group stage fixtures generated!', 'success');
-        }
-
-        function calculateGroupStandings(groupLetter) {
-            const teamIds = tournamentData.groups[groupLetter] || [];
-            let stats = teamIds.map(id => {
-                const team = tournamentData.teams.find(t => t.id === id) || { name: 'Unknown' };
-                return {
-                    id: id,
-                    name: team.name,
-                    played: 0,
-                    won: 0,
-                    lost: 0,
-                    pointsFor: 0,
-                    pointsAgainst: 0,
-                    diff: 0,
-                    pts: 0
-                };
-            });
-
-            const groupMatches = tournamentData.matches.filter(m => m.stage === 'group' && m.group === groupLetter && m.completed);
-
-            groupMatches.forEach(m => {
-                const t1 = stats.find(s => s.id === m.team1Id);
-                const t2 = stats.find(s => s.id === m.team2Id);
-
-                if (t1 && t2) {
-                    t1.played++;
-                    t2.played++;
-                    t1.pointsFor += m.score1;
-                    t1.pointsAgainst += m.score2;
-                    t2.pointsFor += m.score2;
-                    t2.pointsAgainst += m.score1;
-
-                    if (m.score1 > m.score2) {
-                        t1.won++;
-                        t1.pts += 2;
-                        t2.lost++;
-                    } else if (m.score2 > m.score1) {
-                        t2.won++;
-                        t2.pts += 2;
-                        t1.lost++;
-                    }
-                }
-            });
-        // --- PROGRESSION LOGIC ---
-        function advanceFromStage1() {
-            // Sync latest format selections from setup if changed
-            state.stageFormats = {
-                stage1: document.getElementById('stage1Format').value,
-                stage2: document.getElementById('stage2Format').value,
-                qf: document.getElementById('qfFormat').value,
-                sf: document.getElementById('sfFormat').value,
-                final: document.getElementById('finalFormat').value
-            };
-
-            // Get sorted standings for each Stage 1 group
-            const groupStandings = state.stage1Groups.map(g => ({
-                groupName: g.name,
-                ranked: calculateStandings(g)
-            }));
-
-            // CASE A: 6 Groups -> Level 2 Group Stage (1 winner per group = 6 teams)
-            if (state.progressionMode === 'level2_groups') {
-                if (state.stage1Groups.length !== 6) {
-                    alert("Level 2 Group Stage requires 6 Stage 1 groups.");
-                    return;
-                }
-
-                const s2Rules = getFormatRules(state.stageFormats.stage2);
-
-                // Pick top 1 team from each of the 6 groups
-                const qualifiers = groupStandings.map(gs => ({
-                    team: gs.ranked[0].team,
-                    from: gs.groupName
-                }));
-
-                // Split 6 qualifiers into 2 Super Groups of 3 (A, C, E vs B, D, F)
-                const superGroup1Teams = [
-                    `${qualifiers[0].team} (${qualifiers[0].from} #1)`,
-                    `${qualifiers[2].team} (${qualifiers[2].from} #1)`,
-                    `${qualifiers[4].team} (${qualifiers[4].from} #1)`
-                ];
-
-                const superGroup2Teams = [
-                    `${qualifiers[1].team} (${qualifiers[1].from} #1)`,
-                    `${qualifiers[3].team} (${qualifiers[3].from} #1)`,
-                    `${qualifiers[5].team} (${qualifiers[5].from} #1)`
-                ];
-
-                state.stage2Groups = [
-                    {
-                        name: 'Super Group 1 (Winners A, C, E)',
-                        teams: superGroup1Teams,
-                        matches: generateRoundRobinMatches(superGroup1Teams, 'L2-G1', s2Rules.code)
-                    },
-                    {
-                        name: 'Super Group 2 (Winners B, D, F)',
-                        teams: superGroup2Teams,
-                        matches: generateRoundRobinMatches(superGroup2Teams, 'L2-G2', s2Rules.code)
-                    }
-                ];
-
-                loadMatchIntoTimer(s2Rules.duration, 'Level 2 Groups');
-                saveState();
-                renderAll();
-                switchTab('stage2');
-                return;
-            }
-
-            // CASE B: Direct Quarter-Finals (8 Groups -> 1 per group; 4 Groups -> 2 per group)
-            const qfRules = getFormatRules(state.stageFormats.qf);
-            let qfTeams = [];
-            if (state.stage1Groups.length > 4) {
-                // Pick 1 team from each group
-                groupStandings.forEach(gs => {
-                    if (gs.ranked[0]) qfTeams.push(`${gs.ranked[0].team} (${gs.groupName} #1)`);
-                });
-            } else {
-                // 4 groups: pick top 2 from each group
-                groupStandings.forEach(gs => {
-                    if (gs.ranked[0]) qfTeams.push(`${gs.ranked[0].team} (${gs.groupName} #1)`);
-                    if (gs.ranked[1]) qfTeams.push(`${gs.ranked[1].team} (${gs.groupName} #2)`);
-                });
-            }
-
-            state.knockouts.qf = [];
-            for (let i = 0; i < qfTeams.length; i += 2) {
-                if (qfTeams[i + 1]) {
-                    state.knockouts.qf.push({
-                        id: `QF-${i/2 + 1}`,
-                        label: `Quarter-Final ${i/2 + 1}`,
-                        team1: qfTeams[i],
-                        team2: qfTeams[i + 1],
-                        score1: '',
-                        score2: '',
-                        duration: qfRules.duration,
-                        format: qfRules.label,
-                        formatCode: qfRules.code
-                    });
-                }
-            }
-
-            loadMatchIntoTimer(qfRules.duration, 'Quarter-Finals');
-            saveState();
-            renderAll();
-            switchTab('knockouts');
-        }
-
-        function generateSemisFromLevel2() {
-            if (state.stage2Groups.length < 2) return;
-
-            state.stageFormats.sf = document.getElementById('sfFormat').value;
-            state.stageFormats.final = document.getElementById('finalFormat').value;
-
-            const sg1 = calculateStandings(state.stage2Groups[0]);
-            const sg2 = calculateStandings(state.stage2Groups[1]);
-
-            const sfRules = getFormatRules(state.stageFormats.sf);
-            const finalRules = getFormatRules(state.stageFormats.final);
-
-            // Top 2 from each Super Group advance to Semi-Finals (Cross-paired: 1st SG1 vs 2nd SG2, 1st SG2 vs 2nd SG1)
-            state.knockouts.qf = []; // No QF in Level 2 format
-            state.knockouts.sf = [
-                {
-                    id: 'SF-1',
-                    label: 'Semi-Final 1 (SG1 #1 vs SG2 #2)',
-                    team1: `${sg1[0].team}`,
-                    team2: `${sg2[1].team}`,
-                    score1: '',
-                    score2: '',
-                    duration: sfRules.duration,
-                    format: sfRules.label,
-                    formatCode: sfRules.code
-                },
-                {
-                    id: 'SF-2',
-                    label: 'Semi-Final 2 (SG2 #1 vs SG1 #2)',
-                    team1: `${sg2[0].team}`,
-                    team2: `${sg1[1].team}`,
-                    score1: '',
-                    score2: '',
-                    duration: sfRules.duration,
-                    format: sfRules.label,
-                    formatCode: sfRules.code
-                }
-            ];
-
-            state.knockouts.final = [
-                {
-                    id: 'FINAL',
-                    label: 'Championship Final',
-                    team1: 'Winner Semi-Final 1',
-                    team2: 'Winner Semi-Final 2',
-                    score1: '',
-                    score2: '',
-                    duration: finalRules.duration,
-                    format: finalRules.label,
-                    formatCode: finalRules.code
-                }
-            ];
-
-            loadMatchIntoTimer(sfRules.duration, 'Semi-Finals');
-            saveState();
-            renderAll();
-            switchTab('knockouts');
-        }
-
-        function updateKnockoutProgression() {
-            const sfRules = getFormatRules(state.stageFormats.sf);
-            const finalRules = getFormatRules(state.stageFormats.final);
-
-            // If QFs exist and all 4 are decided, populate SFs
-            if (state.knockouts.qf.length === 4) {
-                const qfWinners = state.knockouts.qf.map(m => {
-                    const s1 = parseInt(m.score1), s2 = parseInt(m.score2);
-                    if (!isNaN(s1) && !isNaN(s2) && s1 !== s2) {
-                        return s1 > s2 ? m.team1 : m.team2;
-                    }
-                    return null;
-                });
-
-                if (qfWinners.every(w => w !== null)) {
-                    state.knockouts.sf = [
-                        { id: 'SF-1', label: 'Semi-Final 1', team1: qfWinners[0], team2: qfWinners[1], score1: '', score2: '', duration: sfRules.duration, format: sfRules.label, formatCode: sfRules.code },
-                        { id: 'SF-2', label: 'Semi-Final 2', team1: qfWinners[2], team2: qfWinners[3], score1: '', score2: '', duration: sfRules.duration, format: sfRules.label, formatCode: sfRules.code }
-                    ];
-                }
-            }
-
-            // If SFs exist and both are decided, update Final teams
-            if (state.knockouts.sf.length === 2) {
-                const sfWinners = state.knockouts.sf.map(m => {
-                    const s1 = parseInt(m.score1), s2 = parseInt(m.score2);
-                    if (!isNaN(s1) && !isNaN(s2) && s1 !== s2) {
-                        return s1 > s2 ? m.team1 : m.team2;
-                    }
-                    return null;
-                });
-
-                if (sfWinners[0] && sfWinners[1]) {
-                    if (state.knockouts.final.length === 0) {
-                        state.knockouts.final = [{
-                            id: 'FINAL', label: 'Championship Final', team1: sfWinners[0], team2: sfWinners[1], score1: '', score2: '', duration: finalRules.duration, format: finalRules.label, formatCode: finalRules.code
-                        }];
-                    } else {
-                        state.knockouts.final[0].team1 = sfWinners[0];
-                        state.knockouts.final[0].team2 = sfWinners[1];
-                        state.knockouts.final[0].duration = finalRules.duration;
-                        state.knockouts.final[0].format = finalRules.label;
-                        state.knockouts.final[0].formatCode = finalRules.code;
-                    }
-                }
-            }
-        }
-            groups.forEach((group, gIdx) => {
-                const standings = calculateStandings(group);
-                const stageRules = getFormatRules(
-                    stageKey === 'stage1Groups' ? state.stageFormats.stage1 : state.stageFormats.stage2
-                );
-                const stageShortLabel = stageKey === 'stage1Groups' ? 'Stage 1' : 'Level 2';
-                
-                const card = document.createElement('div');
-                card.className = 'bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden';
-
-                // Standings Table HTML
-                let standingsRows = standings.map((s, rank) => {
-                    const isQualifying = rank < qualifyCount;
-                    return `
-                        <tr class="${isQualifying ? 'bg-emerald-50/70 font-semibold' : 'border-t border-slate-100'} text-xs">
-                            <td class="py-2 px-3">
-                                ${rank + 1} ${isQualifying ? '<span class="ml-1 text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded">Q</span>' : ''}
-                            </td>
-                            <td class="py-2 px-3">${s.team}</td>
-                            <td class="py-2 px-2 text-center">${s.played}</td>
-                            <td class="py-2 px-2 text-center text-emerald-700">${s.won}</td>
-                            <td class="py-2 px-2 text-center text-red-600">${s.lost}</td>
-                            <td class="py-2 px-3 text-right font-mono">${s.diff > 0 ? '+' + s.diff : s.diff}</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                // Matches HTML
-                let matchesRows = group.matches.map((m, mIdx) => {
-                    const mRules = getFormatRules(m.formatCode);
-                    return `
-                        <div class="flex items-center justify-between py-2.5 px-3 border-t border-slate-100 text-xs gap-2">
-                            <span class="w-2/5 text-right font-medium truncate" title="${m.team1}">${m.team1}</span>
-                            <div class="flex items-center gap-1.5">
-                                <input type="number" min="0" max="30" value="${m.score1}" 
-                                    onchange="updateGroupScore('${stageKey}', ${gIdx}, ${mIdx}, 'score1', this.value)"
-                                    class="w-11 text-center border border-slate-300 rounded py-1 font-bold bg-slate-50 focus:bg-white focus:border-blue-500 outline-none">
-                                <span class="text-slate-400 font-bold">:</span>
-                                <input type="number" min="0" max="30" value="${m.score2}" 
-                                    onchange="updateGroupScore('${stageKey}', ${gIdx}, ${mIdx}, 'score2', this.value)"
-                                    class="w-11 text-center border border-slate-300 rounded py-1 font-bold bg-slate-50 focus:bg-white focus:border-blue-500 outline-none">
-                                <button type="button" onclick="loadMatchIntoTimer(${mRules.duration}, '${stageShortLabel} • ${group.name}')"
-                                    title="Load ${mRules.duration}-min timer for this match"
-                                    class="ml-1 text-[10px] bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded font-semibold">
-                                    ⏱ ${mRules.duration}m
-                                </button>
-                            </div>
-                            <span class="w-2/5 text-left font-medium truncate" title="${m.team2}">${m.team2}</span>
-                        </div>
-                    `;
-                }).join('');
-
-                card.innerHTML = `
-                    <div class="bg-slate-800 text-white px-4 py-2.5 flex justify-between items-center">
-                        <h3 class="font-bold text-sm">${group.name}</h3>
-                        <span class="text-[11px] text-slate-300">Top ${qualifyCount} Qualify • ${stageRules.duration}m • ${stageRules.label}</span>
-                    </div>
-                    <table class="w-full text-left">
-                        <thead class="bg-slate-100 text-[11px] uppercase text-slate-500">
-                            <tr>
-                                <th class="py-1.5 px-3">Pos</th>
-                                <th class="py-1.5 px-3">Team</th>
-                                <th class="py-1.5 px-2 text-center">P</th>
-                                <th class="py-1.5 px-2 text-center">W</th>
-                                <th class="py-1.5 px-2 text-center">L</th>
-                                <th class="py-1.5 px-3 text-right">PD</th>
-                            </tr>
-                        </thead>
-                        <tbody>${standingsRows}</tbody>
-                    </table>
-                    <div class="bg-slate-50 px-3 py-1.5 border-t border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
-                        Fixtures
-                    </div>
-                    <div>${matchesRows}</div>
-                `;
-
-                container.appendChild(card);
-            });
-        }
-
-        function renderKnockouts() {
-            const container = document.getElementById('knockoutContainer');
-            container.innerHTML = '';
-
-            const rounds = [
-                { key: 'qf', title: 'Quarter-Finals', matches: state.knockouts.qf },
-                { key: 'sf', title: 'Semi-Finals', matches: state.knockouts.sf },
-                { key: 'final', title: 'Championship Final', matches: state.knockouts.final }
-            ];
-
-            rounds.forEach(round => {
-                if (!round.matches || round.matches.length === 0) return;
-
-                const section = document.createElement('div');
-                section.className = 'bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden';
-
-                const matchesHTML = round.matches.map((m, idx) => {
-                    const mRules = getFormatRules(m.formatCode);
-                    return `
-                        <div class="p-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-                            <div class="text-xs font-semibold text-blue-600 uppercase tracking-wider w-full sm:w-52">
-                                ${m.label}
-                                <span class="block text-[11px] text-slate-400 font-normal normal-case">${mRules.label} • ${mRules.duration}m</span>
-                            </div>
-                            <div class="flex items-center justify-center gap-3 flex-1 w-full">
-                                <span class="w-2/5 text-right font-semibold text-sm">${m.team1}</span>
-                                <div class="flex items-center gap-2">
-                                    <input type="number" min="0" max="30" value="${m.score1}"
-                                        onchange="updateKnockoutScore('${round.key}', ${idx}, 'score1', this.value)"
-                                        class="w-12 text-center border border-slate-300 rounded-lg py-1.5 font-bold text-sm bg-slate-50">
-                                    <span class="text-slate-400 font-bold">vs</span>
-                                    <input type="number" min="0" max="30" value="${m.score2}"
-                                        onchange="updateKnockoutScore('${round.key}', ${idx}, 'score2', this.value)"
-                                        class="w-12 text-center border border-slate-300 rounded-lg py-1.5 font-bold text-sm bg-slate-50">
-                                </div>
-                                <span class="w-2/5 text-left font-semibold text-sm">${m.team2}</span>
-                            </div>
-                            <button type="button" onclick="loadMatchIntoTimer(${mRules.duration}, '${m.label}')"
-                                class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap">
-                                ⏱ Load ${mRules.duration}m Timer
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-
-                section.innerHTML = `
-                    <div class="bg-slate-800 text-white px-4 py-2.5 font-bold text-sm">
-                        ${round.title}
-                    </div>
-                    <div>${matchesHTML}</div>
-                `;
-                container.appendChild(section);
-            });
-        }
-
-        function openScoringConsole(matchId) {
-            tournamentData.activeMatchId = matchId;
-            const match = tournamentData.matches.find(m => m.id === matchId);
-            if (!match) return;
-
-            switchTab('matches');
-
-            document.getElementById('no-match-selected').classList.add('hidden');
-            document.getElementById('match-scoring-panel').classList.remove('hidden');
-
-            const t1 = tournamentData.teams.find(t => t.id === match.team1Id) || { name: 'TBD' };
-            const t2 = tournamentData.teams.find(t => t.id === match.team2Id) || { name: 'TBD' };
-
-            document.getElementById('scoring-match-title').textContent = `${match.stage.toUpperCase()} MATCH: ${t1.name} vs ${t2.name}`;
-            document.getElementById('scoring-format-desc').textContent = `${match.formatDesc} | Match Duration: ${match.durationMins} Mins`;
-            document.getElementById('active-match-stage-badge').textContent = match.stage.toUpperCase();
-
-            document.getElementById('score-team1-name').textContent = t1.name;
-            document.getElementById('score-team2-name').textContent = t2.name;
-
-            document.getElementById('score-team1-display').textContent = match.score1;
-            document.getElementById('score-team2-display').textContent = match.score2;
-
-            document.getElementById('sets-team1-display').textContent = match.sets1;
-            document.getElementById('sets-team2-display').textContent = match.sets2;
-
-            resetTimer();
-        }
-
-        function adjustScore(teamNum, delta) {
-            const match = tournamentData.matches.find(m => m.id === tournamentData.activeMatchId);
-            if (!match) return;
-
-            if (teamNum === 1) {
-                match.score1 = Math.max(0, match.score1 + delta);
-                document.getElementById('score-team1-display').textContent = match.score1;
-            } else {
-                match.score2 = Math.max(0, match.score2 + delta);
-                document.getElementById('score-team2-display').textContent = match.score2;
-            }
-
-            // Automatic set handling for Best of 3 (Semi/Final)
-            if (match.stage !== 'qf' && match.stage !== 'group') {
-                if (match.score1 >= 21 && (match.score1 - match.score2 >= 2)) {
-                    match.sets1++;
-                    match.score1 = 0;
-                    match.score2 = 0;
-                    showToast('Set won by Team 1!', 'info');
-                } else if (match.score2 >= 21 && (match.score2 - match.score1 >= 2)) {
-                    match.sets2++;
-                    match.score1 = 0;
-                    match.score2 = 0;
-                    showToast('Set won by Team 2!', 'info');
-                }
-                document.getElementById('sets-team1-display').textContent = match.sets1;
-                document.getElementById('sets-team2-display').textContent = match.sets2;
-                document.getElementById('score-team1-display').textContent = match.score1;
-                document.getElementById('score-team2-display').textContent = match.score2;
-            }
-
-            saveToLocalStorage();
-        }
-
-        function saveMatchResult() {
-            const match = tournamentData.matches.find(m => m.id === tournamentData.activeMatchId);
-            if (!match) return;
-
-            match.completed = true;
-            saveToLocalStorage();
-            renderGroups();
-            renderKnockouts();
-            renderFixturesList();
-            pauseTimer();
-            showToast('Match results saved successfully!', 'success');
-        }
-
-        // --- TIMER FUNCTIONALITY ---
-        function startTimer() {
-            if (tournamentData.timerState.isRunning) return;
-            tournamentData.timerState.isRunning = true;
-            tournamentData.timerState.interval = setInterval(() => {
-                if (tournamentData.timerState.timeLeft > 0) {
-                    tournamentData.timerState.timeLeft--;
-                    updateTimerDisplay();
-                } else {
-                    pauseTimer();
-                    showToast('Match duration (10 mins) completed!', 'warning');
-                }
-            }, 1000);
-        }
-
-        function pauseTimer() {
-            tournamentData.timerState.isRunning = false;
-            clearInterval(tournamentData.timerState.interval);
-        }
-
-        function resetTimer() {
-            pauseTimer();
-            tournamentData.timerState.timeLeft = 600; // Reset to 10 mins (600s)
-            updateTimerDisplay();
-        }
-
-        function updateTimerDisplay() {
-            const mins = Math.floor(tournamentData.timerState.timeLeft / 60);
-            const secs = tournamentData.timerState.timeLeft % 60;
-            document.getElementById('timer-display').textContent = 
-                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
-
-        // --- UTILITY & STORAGE FUNCTIONS ---
-        function saveToLocalStorage() {
-            localStorage.setItem('ebc_badminton_data', JSON.stringify({
-                numGroups: tournamentData.numGroups,
-                teams: tournamentData.teams,
-                groups: tournamentData.groups,
-                matches: tournamentData.matches
-            }));
-        }
-
-        function loadFromLocalStorage() {
-            const saved = localStorage.getItem('ebc_badminton_data');
-            if (saved) {
-                try {
-                    const parsed = JSON.parse(saved);
-                    tournamentData.numGroups = parsed.numGroups || 8;
-                    tournamentData.teams = parsed.teams || [];
-                    tournamentData.groups = parsed.groups || {};
-                    tournamentData.matches = parsed.matches || [];
-                    document.getElementById('config-num-groups').value = tournamentData.numGroups;
-                } catch(e) {
-                    console.error("Could not load stored data", e);
-                }
-            }
-        }
-
-        function exportTournamentData() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(tournamentData));
-            const dlAnchor = document.createElement('a');
-            dlAnchor.setAttribute("href", dataStr);
-            dlAnchor.setAttribute("download", `ebc_badminton_backup_${Date.now()}.json`);
-            document.body.appendChild(dlAnchor);
-            dlAnchor.click();
-            dlAnchor.remove();
-        }
-
-        function importTournamentData(event) {
-            const fileReader = new FileReader();
-            fileReader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    tournamentData.numGroups = imported.numGroups || 8;
-                    tournamentData.teams = imported.teams || [];
-                    tournamentData.groups = imported.groups || {};
-                    tournamentData.matches = imported.matches || [];
-                    saveToLocalStorage();
-                    location.reload();
-                } catch(err) {
-                    showToast('Invalid JSON backup file.', 'error');
-                }
-            };
-            fileReader.readAsText(event.target.files[0]);
-        }
-
-        function resetTournament() {
-            if (confirm("Are you sure you want to reset all tournament data?")) {
-                localStorage.removeItem('ebc_badminton_data');
-                location.reload();
-            }
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            let bg = 'bg-slate-800';
-            if (type === 'success') bg = 'bg-emerald-600';
-            if (type === 'error') bg = 'bg-red-600';
-            if (type === 'warning') bg = 'bg-amber-600';
-
-            toast.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center justify-between gap-3 min-w-[240px] animate-bounce`;
-            toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()">&times;</button>`;
-            
-            container.appendChild(toast);
-            setTimeout(() => toast.remove(), 3500);
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        }
-    </script>
-</body>
-</html>
+      } else if (koStage === 'SF') {
+        const topA1 = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
+        const topA2 = groups['A'] && groups['A'][1] ? groups['A'][1].name : 'Runner-Up GRP A';
+        const topB1 = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
+        const topB2 = groups['B'] && groups['B'][1] ? groups['B'][1].name : 'Runner-Up GRP B';
+
+        updates[`fixtures/${currentTournamentId}/SF1/teamA`] = topA1;
+        updates[`fixtures/${currentTournamentId}/SF1/teamB`] = topB2;
+        updates[`fixtures/${currentTournamentId}/SF2/teamA`] = topB1;
+        updates[`fixtures/${currentTournamentId}/SF2/teamB`] = topA2;
+      } else if (koStage === 'FINAL') {
+        const topA1 = groups['A'] && groups['A'][0] ? groups['A'][0].name : 'Winner GRP A';
+        const topB1 = groups['B'] && groups['B'][0] ? groups['B'][0].name : 'Winner GRP B';
+
+        updates[`fixtures/${currentTournamentId}/FINAL/teamA`] = topA1;
+        updates[`fixtures/${currentTournamentId}/FINAL/teamB`] = topB1;
+      }
+
+      db.ref().update(updates)
+        .then(() => alert(`Group stage finalized! ${koStage} knockout fixtures automatically mapped with top teams.`))
+        .catch(err => alert("Error mapping knockout matches: " + err.message));
+    }
+<!-- ... existing code ... -->
