@@ -1259,6 +1259,7 @@
         populateDateDropdown();
         populateTournamentDropdown();
         renderActiveTournament();
+        mapDirectFinalistsAfterGroupStage();
 
         if (!initialLoadComplete) {
           initialLoadComplete = true;
@@ -1843,6 +1844,41 @@
       });
 
       return groups;
+    }
+
+    function mapDirectFinalistsAfterGroupStage() {
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      if (tourney.formatType !== 'GROUP_KO') return;
+
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+      const groupFixtures = Object.values(fixturesObj).filter(f =>
+        f && f.group && f.group !== 'KO' && !String(f.group).startsWith('L2-')
+      );
+      if (groupFixtures.length === 0 || !groupFixtures.every(f => (scoresObj[f.id] || {}).status === 'COMPLETED')) return;
+
+      const groups = calculateGroupStandings();
+      const groupKeys = Object.keys(groups).sort();
+      let koStage = tourney.koStart || 'AUTO';
+      if (koStage === 'AUTO') {
+        if (groupKeys.length === 6) koStage = 'L2_GROUPS';
+        else if (groupKeys.length >= 4) koStage = 'QF';
+        else if (groupKeys.length >= 2) koStage = 'SF';
+        else koStage = 'FINAL';
+      }
+      if (koStage !== 'FINAL') return;
+
+      const teamA = groups.A && groups.A[0] && groups.A[0].name;
+      const teamB = groups.B && groups.B[0] && groups.B[0].name;
+      const finalFixture = fixturesObj.FINAL;
+      if (!teamA || !teamB || !finalFixture) return;
+      if (!String(finalFixture.teamA || '').startsWith('Winner ') &&
+          !String(finalFixture.teamB || '').startsWith('Winner ')) return;
+
+      db.ref().update({
+        [`fixtures/${currentTournamentId}/FINAL/teamA`]: teamA,
+        [`fixtures/${currentTournamentId}/FINAL/teamB`]: teamB
+      }).catch(err => alert("Error mapping finalists: " + err.message));
     }
 
     function calculateLevel2Standings() {
