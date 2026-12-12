@@ -1228,6 +1228,7 @@
         }
         applyRoleUI();
         renderActiveTournament();
+        autoFinalizeCompletedStages();
       });
 
       db.ref().on('value', (snapshot) => {
@@ -1267,6 +1268,7 @@
         populateTournamentDropdown();
         renderActiveTournament();
         mapDirectFinalistsAfterGroupStage();
+        autoFinalizeCompletedStages();
 
         if (!initialLoadComplete) {
           initialLoadComplete = true;
@@ -1888,6 +1890,29 @@
       }).catch(err => alert("Error mapping finalists: " + err.message));
     }
 
+    function autoFinalizeCompletedStages() {
+      if (userRole !== 'admin' && userRole !== 'scorer') return;
+
+      const tourney = (localData.tournaments || {})[currentTournamentId] || {};
+      if (tourney.formatType !== 'GROUP_KO') return;
+
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const scoresObj = (localData.scores || {})[currentTournamentId] || {};
+      const groupFixtures = Object.values(fixturesObj).filter(f =>
+        f && f.group && f.group !== 'KO' && !String(f.group).startsWith('L2-')
+      );
+      if (groupFixtures.length > 0 && groupFixtures.every(f => (scoresObj[f.id] || {}).status === 'COMPLETED')) {
+        finalizeGroupStageAndMapQF(true);
+      }
+
+      const level2Fixtures = Object.values(fixturesObj).filter(f =>
+        f && String(f.group || '').startsWith('L2-')
+      );
+      if (level2Fixtures.length > 0 && level2Fixtures.every(f => (scoresObj[f.id] || {}).status === 'COMPLETED')) {
+        finalizeLevel2AndMapSemis(true);
+      }
+    }
+
     function calculateLevel2Standings() {
       const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
       const scoresObj = (localData.scores || {})[currentTournamentId] || {};
@@ -2439,6 +2464,7 @@
           if (!localData.scores[currentTournamentId][matchId]) localData.scores[currentTournamentId][matchId] = {};
           localData.scores[currentTournamentId][matchId].status = val;
           renderScoringPanel();
+          autoFinalizeCompletedStages();
         }
 
         if (field === 'status' && val === 'COMPLETED') {
@@ -2990,7 +3016,7 @@
       }
     }
 
-    function finalizeGroupStageAndMapQF() {
+    function finalizeGroupStageAndMapQF(automatic = false) {
       if (!verifyPermission('scorer')) return;
 
       const tourney = (localData.tournaments || {})[currentTournamentId] || {};
@@ -3005,6 +3031,7 @@
 
       if (groupKeys.length === 0) return alert("No group standings found to finalize.");
 
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
       const koStartSetting = tourney.koStart || 'AUTO';
       let koStage = koStartSetting;
 
@@ -3074,12 +3101,20 @@
         updates[`fixtures/${currentTournamentId}/FINAL/teamB`] = topB1;
       }
 
-      db.ref().update(updates)
-        .then(() => alert(`Group stage finalized! ${koStage} fixtures automatically mapped with qualifying teams.`))
+      const changedUpdates = Object.fromEntries(Object.entries(updates).filter(([path, value]) => {
+        const [, , matchId, field] = path.split('/');
+        return (fixturesObj[matchId] || {})[field] !== value;
+      }));
+      if (Object.keys(changedUpdates).length === 0) return;
+
+      db.ref().update(changedUpdates)
+        .then(() => {
+          if (!automatic) alert(`Group stage finalized! ${koStage} fixtures automatically mapped with qualifying teams.`);
+        })
         .catch(err => alert("Error mapping knockout matches: " + err.message));
     }
 
-    function finalizeLevel2AndMapSemis() {
+    function finalizeLevel2AndMapSemis(automatic = false) {
       if (!verifyPermission('scorer')) return;
       const l2Groups = calculateLevel2Standings();
       const l2A = l2Groups['L2-A'] || [];
@@ -3095,8 +3130,17 @@
       updates[`fixtures/${currentTournamentId}/SF2/teamA`] = l2B[0].name;
       updates[`fixtures/${currentTournamentId}/SF2/teamB`] = l2A[1].name;
 
-      db.ref().update(updates)
-        .then(() => alert("Level 2 finalized! Top 2 from L2-A and L2-B mapped to Semi-Finals."))
+      const fixturesObj = (localData.fixtures || {})[currentTournamentId] || {};
+      const changedUpdates = Object.fromEntries(Object.entries(updates).filter(([path, value]) => {
+        const [, , matchId, field] = path.split('/');
+        return (fixturesObj[matchId] || {})[field] !== value;
+      }));
+      if (Object.keys(changedUpdates).length === 0) return;
+
+      db.ref().update(changedUpdates)
+        .then(() => {
+          if (!automatic) alert("Level 2 finalized! Top 2 from L2-A and L2-B mapped to Semi-Finals.");
+        })
         .catch(err => alert("Error mapping Semi-Finals: " + err.message));
     }
 
